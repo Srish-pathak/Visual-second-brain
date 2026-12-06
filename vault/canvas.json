@@ -1,0 +1,38 @@
+{
+  "nodes": {
+    "second-brain-moc": { "x": 380, "y": 80 },
+    "evergreen-notes": { "x": 110, "y": 310 },
+    "spatial-thinking": { "x": 400, "y": 310 },
+    "progressive-summarization": { "x": 690, "y": 310 },
+    "build-personal-knowledge-studio": { "x": 130, "y": 560 },
+    "weekly-knowledge-review": { "x": 430, "y": 560 },
+    "how-to-take-smart-notes": { "x": 760, "y": 560 }
+  },
+  "frames": [
+    {
+      "id": "frame-core",
+      "title": "Core Architecture & Principles",
+      "x": 70,
+      "y": 40,
+      "w": 900,
+      "h": 440,
+      "color": "#7c8cff"
+    },
+    {
+      "id": "frame-practice",
+      "title": "Projects, Rituals & Sources",
+      "x": 70,
+      "y": 510,
+      "w": 960,
+      "h": 220,
+      "color": "#34d399"
+    }
+  ],
+  "manualEdges": [
+    {
+      "id": "edge-seed-1",
+      "from": "spatial-thinking",
+      "to": "weekly-knowledge-review"
+    }
+  ]
+}

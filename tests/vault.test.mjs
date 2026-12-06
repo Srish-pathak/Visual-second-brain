@@ -1,0 +1,155 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { Readable } from 'node:stream';
+import {
+  extractWikiLinks,
+  extractInlineTags,
+  parseMarkdownNote,
+  serializeMarkdownNote,
+  VaultStore,
+} from '../lib/vault.mjs';
+import { createRequestHandler } from '../server.mjs';
+
+async function invokeHandler(handler, method, url, body = null) {
+  const payload = body ? JSON.stringify(body) : '';
+  const req = Readable.from(payload ? [Buffer.from(payload, 'utf8')] : []);
+  req.method = method;
+  req.url = url;
+  req.headers = { host: '127.0.0.1' };
+
+  return new Promise((resolve) => {
+    const chunks = [];
+    const res = {
+      statusCode: 200,
+      headers: {},
+      writeHead(status, headers = {}) {
+        this.statusCode = status;
+        this.headers = headers;
+      },
+      end(chunk) {
+        if (chunk) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk)));
+        const raw = Buffer.concat(chunks).toString('utf8');
+        let json = null;
+        try {
+          json = JSON.parse(raw);
+        } catch {
+          // Non-JSON response
+        }
+        resolve({ status: this.statusCode, headers: this.headers, text: raw, json });
+      },
+    };
+    handler(req, res);
+  });
+}
+
+test('extractWikiLinks parses standard and aliased wikilinks without duplicates', () => {
+  const md = 'Links to [[Evergreen Notes]], [[Spatial Thinking|Spatial]], and [[Evergreen Notes]].';
+  assert.deepEqual(extractWikiLinks(md), ['Evergreen Notes', 'Spatial Thinking']);
+});
+
+test('extractInlineTags ignores code blocks and extracts lowercase tags', () => {
+  const md = 'Idea #Synthesis and #PKM\n```\n#ignoredInsideCode\n```\nAlso #focus-2026.';
+  assert.deepEqual(extractInlineTags(md), ['synthesis', 'pkm', 'focus-2026']);
+});
+
+test('serializeMarkdownNote and parseMarkdownNote round-trip cleanly', () => {
+  const note = {
+    id: 'test-note',
+    title: 'Test Note',
+    type: 'project',
+    tags: ['alpha', 'beta'],
+    pinned: true,
+    createdAt: '2026-12-06T00:00:00.000Z',
+    updatedAt: '2026-12-06T01:00:00.000Z',
+    content: 'Body referencing [[Another Note]] #inline',
+  };
+  const serialized = serializeMarkdownNote(note);
+  const parsed = parseMarkdownNote(serialized, 'fallback');
+
+  assert.equal(parsed.id, 'test-note');
+  assert.equal(parsed.title, 'Test Note');
+  assert.equal(parsed.type, 'project');
+  assert.deepEqual(parsed.tags, ['alpha', 'beta']);
+  assert.equal(parsed.pinned, true);
+  assert.deepEqual(parsed.links, ['Another Note']);
+  assert.deepEqual(parsed.inlineTags, ['inline']);
+});
+
+test('VaultStore CRUD and HTTP handler integration', async () => {
+  const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'synapse-vault-'));
+  const handler = createRequestHandler({ vaultDir: tmpDir });
+
+  try {
+    // Health check
+    const healthRes = await invokeHandler(handler, 'GET', '/api/health');
+    assert.equal(healthRes.status, 200);
+    assert.equal(healthRes.json.ok, true);
+
+    // Static index check
+    const indexRes = await invokeHandler(handler, 'GET', '/');
+    assert.equal(indexRes.status, 200);
+    assert.match(indexRes.text, /Synapse/);
+
+    // Create note
+    const createRes = await invokeHandler(handler, 'POST', '/api/notes', {
+      title: 'First Concept',
+      type: 'concept',
+      tags: ['core'],
+      content: 'Links to [[Second Concept]].',
+    });
+    assert.equal(createRes.status, 201);
+    const created = createRes.json.note;
+    assert.equal(created.id, 'first-concept');
+    assert.deepEqual(created.links, ['Second Concept']);
+
+    // Update note
+    const updateRes = await invokeHandler(handler, 'PUT', `/api/notes/${created.id}`, {
+      title: 'First Concept Updated',
+      pinned: true,
+      content: 'Updated content [[Second Concept]]',
+    });
+    assert.equal(updateRes.status, 200);
+    assert.equal(updateRes.json.note.title, 'First Concept Updated');
+    assert.equal(updateRes.json.note.pinned, true);
+
+    // Save and read canvas
+    const canvasRes = await invokeHandler(handler, 'PUT', '/api/canvas', {
+      nodes: { [created.id]: { x: 250, y: 180 } },
+      frames: [{ id: 'f1', title: 'Cluster', x: 100, y: 100, w: 400, h: 300 }],
+      manualEdges: [],
+    });
+    assert.equal(canvasRes.status, 200);
+
+    // Verify vault endpoint
+    const vaultRes = await invokeHandler(handler, 'GET', '/api/vault');
+    assert.equal(vaultRes.status, 200);
+    assert.equal(vaultRes.json.notes.length, 1);
+    assert.equal(vaultRes.json.canvas.nodes[created.id].x, 250);
+
+    // Delete note cleans up canvas node too
+    const delRes = await invokeHandler(handler, 'DELETE', `/api/notes/${created.id}`);
+    assert.equal(delRes.status, 200);
+
+    const store = new VaultStore(tmpDir);
+    const remaining = await store.listNotes();
+    const canvasAfter = await store.getCanvas();
+    assert.equal(remaining.length, 0);
+    assert.equal(canvasAfter.nodes[created.id], undefined);
+  } finally {
+    await fs.rm(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('Seeded starter vault loads 7 interconnected notes', async () => {
+  const seededDir = path.resolve('vault');
+  const store = new VaultStore(seededDir);
+  const notes = await store.listNotes();
+  const canvas = await store.getCanvas();
+
+  assert.equal(notes.length, 7);
+  assert.ok(canvas.frames.length >= 2);
+  assert.ok(notes.some((n) => n.id === 'second-brain-moc' && n.links.includes('Evergreen Notes')));
+});

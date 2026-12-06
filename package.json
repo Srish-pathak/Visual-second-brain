@@ -1,0 +1,12 @@
+{
+  "name": "visual-second-brain",
+  "version": "1.0.0",
+  "description": "Synapse - A local-first Visual Second Brain with an infinite spatial canvas, force-directed knowledge graph, and bi-directional Markdown notes.",
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "keywords": ["second-brain", "knowledge-graph", "spatial-canvas", "pkm", "markdown"],
+  "license": "MIT"
+}

@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Synapse — Visual Second Brain</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button id="toggleSidebarBtn" class="icon-btn" title="Toggle Vault Sidebar (B)">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="18" height="18" rx="2" />
+            <line x1="9" y1="3" x2="9" y2="21" />
+          </svg>
+        </button>
+        <div class="brand">
+          <span class="brand-dot"></span>
+          <span class="brand-name">Synapse</span>
+          <span class="brand-tag">Second Brain</span>
+        </div>
+      </div>
+
+      <div class="view-switcher" role="tablist" aria-label="Workspace View">
+        <button class="view-tab active" data-view="canvas" title="Spatial Canvas (1)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="7" height="7" rx="1.5" />
+            <rect x="14" y="3" width="7" height="7" rx="1.5" />
+            <rect x="8" y="14" width="8" height="7" rx="1.5" />
+            <path d="M10 6.5h4M6.5 10v4h1.5M17.5 10v4H16" />
+          </svg>
+          Canvas
+        </button>
+        <button class="view-tab" data-view="graph" title="Knowledge Graph (2)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="6" cy="6" r="3" />
+            <circle cx="18" cy="7" r="3" />
+            <circle cx="12" cy="18" r="3" />
+            <path d="M8.7 7.3L15.2 7M7.5 8.6L10.5 15.4M16.5 9.6L13.5 15.4" />
+          </svg>
+          Graph
+        </button>
+        <button class="view-tab" data-view="split" title="Split Canvas & Graph (3)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="4" width="18" height="16" rx="2" />
+            <line x1="12" y1="4" x2="12" y2="20" />
+          </svg>
+          Split
+        </button>
+      </div>
+
+      <div class="topbar-right">
+        <button id="cmdPaletteBtn" class="search-trigger" title="Command Palette (Ctrl+K)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+          <span>Search or jump...</span>
+          <kbd>Ctrl+K</kbd>
+        </button>
+        <button id="dailyNoteBtn" class="btn btn-ghost" title="Open Today's Daily Note">
+          Today
+        </button>
+        <button id="newNoteBtn" class="btn btn-primary" title="Create Note (Ctrl+N)">
+          + New Note
+        </button>
+        <button id="themeToggleBtn" class="icon-btn" title="Toggle Dark/Light Theme">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+          </svg>
+        </button>
+        <button id="exportBtn" class="icon-btn" title="Export Vault JSON">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="7 10 12 15 17 10" />
+            <line x1="12" y1="15" x2="12" y2="3" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <div class="workspace">
+      <!-- Left Sidebar -->
+      <aside id="sidebar" class="sidebar">
+        <div class="sidebar-section stats-bar" id="vaultStats">
+          <div class="stat">
+            <span class="stat-val" id="statNotes">0</span>
+            <span class="stat-lbl">Notes</span>
+          </div>
+          <div class="stat">
+            <span class="stat-val" id="statLinks">0</span>
+            <span class="stat-lbl">Synapses</span>
+          </div>
+          <div class="stat">
+            <span class="stat-val" id="statTags">0</span>
+            <span class="stat-lbl">Tags</span>
+          </div>
+        </div>
+
+        <div class="sidebar-section">
+          <input id="sidebarSearch" class="sidebar-search" type="search" placeholder="Filter notes by title or #tag..." />
+          <div id="typeFilters" class="chip-row"></div>
+        </div>
+
+        <div class="sidebar-section tags-section">
+          <div class="section-heading">Tags</div>
+          <div id="tagCloud" class="tag-cloud"></div>
+        </div>
+
+        <div class="sidebar-list-wrap">
+          <div class="section-heading">
+            <span>Vault Notes</span>
+            <span id="visibleCount" class="muted-count">0</span>
+          </div>
+          <ul id="noteList" class="note-list"></ul>
+        </div>
+      </aside>
+
+      <!-- Visual Stage -->
+      <main class="stage" id="stage">
+        <!-- Spatial Canvas Pane -->
+        <section id="canvasPane" class="pane active">
+          <div id="canvasViewport" class="canvas-viewport">
+            <div id="canvasWorld" class="canvas-world">
+              <div id="canvasFramesLayer" class="canvas-frames-layer"></div>
+              <svg id="canvasEdgesSvg" class="canvas-edges-svg"></svg>
+              <div id="canvasCardsLayer" class="canvas-cards-layer"></div>
+            </div>
+          </div>
+
+          <div class="floating-toolbar canvas-toolbar">
+            <button id="canvasAddNoteBtn" class="tool-btn" title="Drop Note on Canvas">+ Card</button>
+            <button id="canvasAddFrameBtn" class="tool-btn" title="Add Spatial Cluster Frame">+ Frame</button>
+            <button id="canvasConnectBtn" class="tool-btn" title="Draw Connection Between Cards">Connect</button>
+            <span class="toolbar-sep"></span>
+            <button id="canvasAutoLayoutBtn" class="tool-btn" title="Auto-Arrange Cards by Cluster">Auto-Layout</button>
+            <button id="canvasFitBtn" class="tool-btn" title="Zoom to Fit All Cards">Fit</button>
+            <span id="canvasZoomLabel" class="zoom-label">100%</span>
+          </div>
+
+          <div class="canvas-hint">
+            Double-click canvas to drop a thought &middot; Drag handles to link &middot; Scroll to zoom
+          </div>
+        </section>
+
+        <!-- Knowledge Graph Pane -->
+        <section id="graphPane" class="pane">
+          <canvas id="graphCanvas" class="graph-canvas"></canvas>
+          <div id="graphTooltip" class="graph-tooltip hidden"></div>
+
+          <div class="floating-toolbar graph-toolbar">
+            <label class="toggle-pill">
+              <input type="checkbox" id="graphLocalOnly" />
+              <span>Local Neighborhood</span>
+            </label>
+            <label class="toggle-pill">
+              <input type="checkbox" id="graphShowLabels" checked />
+              <span>Labels</span>
+            </label>
+            <button id="graphReheatBtn" class="tool-btn">Re-center</button>
+          </div>
+
+          <div class="graph-legend" id="graphLegend"></div>
+        </section>
+      </main>
+
+      <!-- Right Note Editor & Backlinks Inspector -->
+      <aside id="editorPane" class="editor-pane">
+        <div id="editorEmpty" class="editor-empty">
+          <div class="empty-orb"></div>
+          <h3>Select or create a note</h3>
+          <p>Click any node on the Canvas or Graph, or double-click empty space to capture a thought.</p>
+        </div>
+
+        <div id="editorContent" class="editor-content hidden">
+          <div class="editor-header">
+            <div class="editor-meta-row">
+              <select id="noteTypeSelect" class="type-select" title="Note Type">
+                <option value="concept">Concept</option>
+                <option value="project">Project</option>
+                <option value="source">Source</option>
+                <option value="moc">MOC (Map of Content)</option>
+                <option value="fleeting">Fleeting</option>
+              </select>
+              <div class="editor-actions">
+                <button id="pinNoteBtn" class="icon-btn" title="Pin Note">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 17v5M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
+                  </svg>
+                </button>
+                <button id="focusOnCanvasBtn" class="icon-btn" title="Locate on Canvas / Graph">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="3" />
+                    <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+                  </svg>
+                </button>
+                <button id="deleteNoteBtn" class="icon-btn danger" title="Delete Note">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="3 6 5 6 21 6" />
+                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6m3 0V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <input id="noteTitleInput" class="note-title-input" type="text" placeholder="Note title..." />
+
+            <div class="tags-editor" id="tagsEditor">
+              <div id="noteTagsList" class="note-tags-list"></div>
+              <input id="addTagInput" class="add-tag-input" type="text" placeholder="+ add tag" />
+            </div>
+
+            <div class="editor-mode-bar">
+              <div class="mode-tabs">
+                <button class="mode-tab active" data-mode="split">Split</button>
+                <button class="mode-tab" data-mode="write">Write</button>
+                <button class="mode-tab" data-mode="preview">Preview</button>
+              </div>
+              <span id="saveStatus" class="save-status">Saved</span>
+            </div>
+          </div>
+
+          <div class="editor-body-wrap" id="editorBodyWrap">
+            <div class="editor-write-pane">
+              <textarea id="noteMarkdownInput" class="note-markdown-input" placeholder="Write Markdown here... Use [[Note Title]] to link thoughts and #tags to organize."></textarea>
+              <div id="wikilinkAutocomplete" class="wikilink-autocomplete hidden"></div>
+            </div>
+            <div id="notePreviewPane" class="note-preview-pane"></div>
+          </div>
+
+          <div class="connections-drawer">
+            <div class="connections-group">
+              <div class="connections-heading">
+                <span>Outgoing Links</span>
+                <span id="outgoingCount" class="badge-count">0</span>
+              </div>
+              <div id="outgoingLinksList" class="connections-list"></div>
+            </div>
+            <div class="connections-group">
+              <div class="connections-heading">
+                <span>Backlinks</span>
+                <span id="backlinksCount" class="badge-count">0</span>
+              </div>
+              <div id="backlinksList" class="connections-list"></div>
+            </div>
+            <div class="connections-group">
+              <div class="connections-heading">
+                <span>Unlinked Mentions</span>
+                <span id="mentionsCount" class="badge-count">0</span>
+              </div>
+              <div id="mentionsList" class="connections-list"></div>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Command Palette Modal -->
+  <div id="cmdPaletteBackdrop" class="modal-backdrop hidden">
+    <div class="cmd-palette" role="dialog" aria-modal="true" aria-label="Command Palette">
+      <div class="cmd-input-wrap">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8" />
+          <line x1="21" y1="21" x2="16.65" y2="16.65" />
+        </svg>
+        <input id="cmdPaletteInput" type="text" placeholder="Jump to note, > command, or create new..." autocomplete="off" />
+      </div>
+      <ul id="cmdPaletteResults" class="cmd-results"></ul>
+    </div>
+  </div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>
