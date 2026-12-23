@@ -236,6 +236,7 @@ export class EditorPanel {
     const formatInline = (line) => {
       let s = escapeHtml(line);
       s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
+      s = s.replace(/==([^=\n]+)==/g, '<mark class="cloze-mark">$1</mark>');
       s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
       s = s.replace(/\*([^*]+)\*/g, '<em>$1</em>');
       s = s.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, target, alias) => {

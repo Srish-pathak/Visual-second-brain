@@ -1248,3 +1248,313 @@ html, body {
     width: 210px;
   }
 }
+
+/* Sanctuary Topbar Button */
+.btn-sanctuary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: linear-gradient(135deg, rgba(124, 140, 255, 0.16), rgba(244, 114, 182, 0.14));
+  border-color: rgba(124, 140, 255, 0.35);
+}
+
+.sanctuary-pulse-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #34d399;
+  box-shadow: 0 0 8px #34d399;
+}
+
+/* Cloze highlight in preview */
+.cloze-mark {
+  background: rgba(251, 191, 36, 0.22);
+  color: inherit;
+  padding: 1px 5px;
+  border-radius: 4px;
+  border-bottom: 1.5px dashed #f59e0b;
+}
+
+/* Serendipity Radar inside Constellation */
+.serendipity-radar {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 280px;
+  max-height: calc(100% - 64px);
+  display: flex;
+  flex-direction: column;
+  background: rgba(13, 17, 29, 0.88);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 12px;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45);
+  color: #eef2ff;
+  z-index: 12;
+  overflow: hidden;
+}
+
+.serendipity-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.serendipity-sub {
+  font-size: 10px;
+  font-weight: 500;
+  color: #fbbf24;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.serendipity-list {
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+}
+
+.serendipity-item {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(148, 163, 184, 0.15);
+  border-radius: 9px;
+  padding: 8px 9px;
+  transition: border-color 0.15s ease;
+}
+
+.serendipity-item:hover {
+  border-color: #fbbf24;
+}
+
+.serendipity-pair {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 600;
+  margin-bottom: 4px;
+  flex-wrap: wrap;
+}
+
+.s-bridge-icon {
+  color: #fbbf24;
+}
+
+.serendipity-reason {
+  font-size: 10.5px;
+  color: #94a3b8;
+  margin-bottom: 7px;
+}
+
+.serendipity-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.serendipity-empty {
+  padding: 10px;
+  font-size: 11.5px;
+  color: #94a3b8;
+  line-height: 1.45;
+}
+
+/* Focus Sanctuary Modal */
+.sanctuary-modal {
+  width: min(490px, 92vw);
+  background: var(--bg-panel);
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  box-shadow: 0 26px 70px rgba(0, 0, 0, 0.6);
+  overflow: hidden;
+}
+
+.sanctuary-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.sanctuary-tabs {
+  display: flex;
+  gap: 4px;
+  background: var(--bg-app);
+  padding: 3px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+}
+
+.sanctuary-tab {
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  padding: 5px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.sanctuary-tab.active {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+}
+
+.sanctuary-pane {
+  padding: 18px 20px 20px;
+}
+
+.sanctuary-anchor {
+  text-align: center;
+  font-size: 12px;
+  color: var(--accent);
+  font-weight: 500;
+  margin-bottom: 12px;
+}
+
+.timer-ring-wrap {
+  position: relative;
+  width: 132px;
+  height: 132px;
+  margin: 0 auto 14px;
+}
+
+.timer-svg {
+  transform: rotate(-90deg);
+}
+
+.timer-track {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 7;
+}
+
+.timer-progress {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 7;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.35s linear;
+}
+
+.timer-display {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.preset-row {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.sanctuary-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.soundscape-box {
+  background: var(--bg-app);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+
+.sound-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.volume-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+
+.volume-row input {
+  flex: 1;
+  accent-color: var(--accent);
+}
+
+/* Active Recall Deck */
+.recall-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.recall-card {
+  background: var(--bg-app);
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  padding: 16px;
+  min-height: 170px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  cursor: pointer;
+  margin-bottom: 14px;
+}
+
+.recall-card-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.recall-prompt {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.recall-answer {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--border-strong);
+  color: var(--type-project);
+  font-size: 13px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+
+.recall-actions {
+  display: flex;
+  justify-content: center;
+}
+
+.recall-ratings {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  width: 100%;
+}
+
+.rate-again { border-color: rgba(248, 113, 113, 0.45); }
+.rate-hard { border-color: rgba(245, 158, 11, 0.45); }
+.rate-good { border-color: rgba(52, 211, 153, 0.45); }
+.rate-easy { border-color: rgba(124, 140, 255, 0.5); }

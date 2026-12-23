@@ -12,6 +12,11 @@ import {
   VaultStore,
 } from '../lib/vault.mjs';
 import { createRequestHandler } from '../server.mjs';
+import {
+  findSerendipityPairs,
+  extractFlashcards,
+  scheduleFlashcard,
+} from '../public/js/insights.js';
 
 async function invokeHandler(handler, method, url, body = null) {
   const payload = body ? JSON.stringify(body) : '';
@@ -152,4 +157,54 @@ test('Seeded starter vault loads 7 interconnected notes', async () => {
   assert.equal(notes.length, 7);
   assert.ok(canvas.frames.length >= 2);
   assert.ok(notes.some((n) => n.id === 'second-brain-moc' && n.links.includes('Evergreen Notes')));
+});
+
+test('findSerendipityPairs suggests unlinked notes sharing concepts or tags', () => {
+  const notes = [
+    { id: 'a', title: 'Attention Architecture', type: 'concept', tags: ['cognition'], content: 'Working memory and synthesis loops.' },
+    { id: 'b', title: 'Synthesis Ritual', type: 'fleeting', tags: ['cognition'], content: 'Weekly synthesis improves memory retention.' },
+    { id: 'c', title: 'Unrelated Recipe', type: 'source', tags: ['cooking'], content: 'Bake sourdough bread at 230C.' },
+  ];
+  const pairs = findSerendipityPairs(notes, [], 5);
+  assert.equal(pairs.length, 1);
+  assert.equal(pairs[0].a.id, 'a');
+  assert.equal(pairs[0].b.id, 'b');
+  assert.ok(pairs[0].sharedTags.includes('cognition'));
+  assert.ok(pairs[0].sharedKeywords.includes('synthesis'));
+
+  // Once linked, the pair is no longer suggested
+  const afterLinked = findSerendipityPairs(notes, [{ from: 'a', to: 'b' }], 5);
+  assert.equal(afterLinked.length, 0);
+});
+
+test('extractFlashcards extracts Q/A, cloze, and section cards and scheduleFlashcard advances intervals', () => {
+  const notes = [
+    {
+      id: 'n1',
+      title: 'Memory Systems',
+      type: 'concept',
+      content: [
+        '## Key Mechanism',
+        'Active recall uses ==spaced repetition== to strengthen synapses.',
+        'Q: Why use spaced repetition?',
+        'A: It fights the forgetting curve efficiently.',
+      ].join('\n'),
+    },
+  ];
+  const cards = extractFlashcards(notes);
+  assert.equal(cards.length, 3);
+  assert.ok(cards.some((c) => c.kind === 'Q & A' && c.answer.includes('forgetting curve')));
+  assert.ok(cards.some((c) => c.kind === 'Cloze' && c.prompt.includes('[ ... ]') && c.answer === 'spaced repetition'));
+  assert.ok(cards.some((c) => c.kind === 'Concept Recall'));
+
+  const now = 1_700_000_000_000;
+  const s1 = scheduleFlashcard(null, 'good', now);
+  assert.equal(s1.reps, 1);
+  assert.equal(s1.intervalDays, 1);
+  const s2 = scheduleFlashcard(s1, 'good', now);
+  assert.equal(s2.reps, 2);
+  assert.equal(s2.intervalDays, 3);
+  const reset = scheduleFlashcard(s2, 'again', now);
+  assert.equal(reset.reps, 0);
+  assert.equal(reset.intervalDays, 0);
 });

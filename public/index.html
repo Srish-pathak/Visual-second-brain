@@ -50,9 +50,21 @@
           </svg>
           Split
         </button>
+        <button class="view-tab" data-view="constellation" title="3D Neural Constellation (4)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2l2.2 5.3L19.5 9.5l-5.3 2.2L12 17l-2.2-5.3L4.5 9.5l5.3-2.2z" />
+            <circle cx="19" cy="18" r="2" />
+            <circle cx="5" cy="19" r="1.5" />
+          </svg>
+          Constellation
+        </button>
       </div>
 
       <div class="topbar-right">
+        <button id="sanctuaryBtn" class="btn btn-sanctuary" title="Focus Sanctuary & Active Recall (S)">
+          <span class="sanctuary-pulse-dot"></span>
+          Sanctuary
+        </button>
         <button id="cmdPaletteBtn" class="search-trigger" title="Command Palette (Ctrl+K)">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="11" cy="11" r="8" />
@@ -167,6 +179,32 @@
 
           <div class="graph-legend" id="graphLegend"></div>
         </section>
+
+        <!-- 3D Neural Constellation Pane -->
+        <section id="constellationPane" class="pane">
+          <canvas id="constellationCanvas" class="graph-canvas"></canvas>
+
+          <div class="floating-toolbar constellation-toolbar">
+            <label class="toggle-pill">
+              <input type="checkbox" id="constellationOrbit" checked />
+              <span>Orbit</span>
+            </label>
+            <button id="constellationPulseBtn" class="tool-btn">Pulse Thought</button>
+            <button id="toggleSerendipityBtn" class="tool-btn active">Serendipity Radar</button>
+          </div>
+
+          <div id="serendipityRadar" class="serendipity-radar">
+            <div class="serendipity-header">
+              <span>Serendipity Radar</span>
+              <span class="serendipity-sub">Unlinked Bridges</span>
+            </div>
+            <div id="serendipityList" class="serendipity-list"></div>
+          </div>
+
+          <div class="canvas-hint">
+            Drag to orbit 3D galaxy &middot; Scroll to zoom &middot; Click any star to send a synaptic pulse
+          </div>
+        </section>
       </main>
 
       <!-- Right Note Editor & Backlinks Inspector -->
@@ -272,6 +310,84 @@
         <input id="cmdPaletteInput" type="text" placeholder="Jump to note, > command, or create new..." autocomplete="off" />
       </div>
       <ul id="cmdPaletteResults" class="cmd-results"></ul>
+    </div>
+  </div>
+
+  <!-- Focus Sanctuary & Active Recall Modal -->
+  <div id="sanctuaryBackdrop" class="modal-backdrop hidden">
+    <div class="sanctuary-modal" role="dialog" aria-modal="true" aria-label="Focus Sanctuary">
+      <div class="sanctuary-top">
+        <div class="sanctuary-tabs">
+          <button class="sanctuary-tab active" data-tab="focus">Focus Sanctuary</button>
+          <button class="sanctuary-tab" data-tab="recall">Active Recall Deck</button>
+        </div>
+        <button id="closeSanctuaryBtn" class="icon-btn" title="Close">&times;</button>
+      </div>
+
+      <div id="sanctuaryFocusPane" class="sanctuary-pane">
+        <div id="sanctuaryAnchorNote" class="sanctuary-anchor">Deep Work Session</div>
+        <div class="timer-ring-wrap">
+          <svg class="timer-svg" width="132" height="132" viewBox="0 0 120 120">
+            <circle class="timer-track" cx="60" cy="60" r="52" />
+            <circle id="sanctuaryTimerRing" class="timer-progress" cx="60" cy="60" r="52" />
+          </svg>
+          <div id="sanctuaryTimerDisplay" class="timer-display">25:00</div>
+        </div>
+
+        <div class="preset-row">
+          <button class="tool-btn preset-min-btn active" data-minutes="25">25m Deep</button>
+          <button class="tool-btn preset-min-btn" data-minutes="50">50m Flow</button>
+          <button class="tool-btn preset-min-btn" data-minutes="15">15m Sprint</button>
+        </div>
+
+        <div class="sanctuary-controls">
+          <button id="sanctuaryStartBtn" class="btn btn-primary">Start Focus</button>
+          <button id="sanctuaryResetBtn" class="btn">Reset</button>
+          <span id="sanctuarySessionsCount" class="muted-count">0 completed</span>
+        </div>
+
+        <div class="soundscape-box">
+          <div class="section-heading">
+            <span>Generative Ambient Soundscape</span>
+          </div>
+          <div class="sound-pills">
+            <button class="filter-chip sound-pill active" data-sound="none">Silent</button>
+            <button class="filter-chip sound-pill" data-sound="drone">Cosmic Drone</button>
+            <button class="filter-chip sound-pill" data-sound="rain">Warm Rain</button>
+            <button class="filter-chip sound-pill" data-sound="gamma">40Hz Gamma</button>
+          </div>
+          <label class="volume-row">
+            <span>Volume</span>
+            <input id="sanctuaryVolume" type="range" min="0" max="1" step="0.02" value="0.35" />
+          </label>
+        </div>
+      </div>
+
+      <div id="sanctuaryRecallPane" class="sanctuary-pane hidden">
+        <div class="recall-topbar">
+          <span id="recallDeckStats" class="muted-count">0 due</span>
+          <button id="recallOpenNoteBtn" class="conn-action-btn">Open Source Note</button>
+        </div>
+
+        <div id="recallCardBox" class="recall-card">
+          <div class="recall-card-meta">
+            <span id="recallCardKind" class="mini-tag">Concept Recall</span>
+            <span id="recallCardSource" class="muted-count"></span>
+          </div>
+          <div id="recallCardPrompt" class="recall-prompt"></div>
+          <div id="recallCardAnswer" class="recall-answer hidden"></div>
+        </div>
+
+        <div class="recall-actions">
+          <button id="recallRevealBtn" class="btn btn-primary">Reveal Answer</button>
+          <div id="recallRatingRow" class="recall-ratings hidden">
+            <button class="btn srs-rate-btn rate-again" data-rating="again">Again</button>
+            <button class="btn srs-rate-btn rate-hard" data-rating="hard">Hard</button>
+            <button class="btn srs-rate-btn rate-good" data-rating="good">Good</button>
+            <button class="btn srs-rate-btn rate-easy" data-rating="easy">Easy</button>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 

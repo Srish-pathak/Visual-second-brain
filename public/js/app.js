@@ -1,12 +1,16 @@
 import { BrainStore, TYPE_META, getAllTags } from './store.js';
 import { SpatialCanvasView } from './canvasView.js';
 import { KnowledgeGraphView } from './graphView.js';
+import { ConstellationView } from './constellationView.js';
+import { FocusSanctuary } from './sanctuary.js';
 import { EditorPanel } from './editorPanel.js';
 import { CommandPalette } from './commandPalette.js';
 
 const store = new BrainStore();
 const canvasView = new SpatialCanvasView(store);
 const graphView = new KnowledgeGraphView(store);
+const constellationView = new ConstellationView(store);
+const sanctuary = new FocusSanctuary(store, locateNote);
 
 const sidebar = document.getElementById('sidebar');
 const sidebarSearch = document.getElementById('sidebarSearch');
@@ -17,6 +21,7 @@ const visibleCountEl = document.getElementById('visibleCount');
 const stageEl = document.getElementById('stage');
 const canvasPane = document.getElementById('canvasPane');
 const graphPane = document.getElementById('graphPane');
+const constellationPane = document.getElementById('constellationPane');
 
 function locateNote(id) {
   canvasView.focusNote(id);
@@ -60,6 +65,7 @@ const cmdPalette = new CommandPalette(store, {
   openDailyNote,
   toggleTheme,
   exportVault,
+  openSanctuary: (tab) => sanctuary.open(tab),
 });
 
 function renderSidebar() {
@@ -134,9 +140,11 @@ function applyViewMode(mode) {
   stageEl.classList.toggle('split-mode', mode === 'split');
   canvasPane.classList.toggle('active', mode === 'canvas' || mode === 'split');
   graphPane.classList.toggle('active', mode === 'graph' || mode === 'split');
+  constellationPane.classList.toggle('active', mode === 'constellation');
   requestAnimationFrame(() => {
     graphView.resize();
     graphView.draw();
+    constellationView.resize();
   });
 }
 
@@ -174,6 +182,8 @@ window.addEventListener('keydown', (e) => {
     if (e.key === '1') store.setViewMode('canvas');
     if (e.key === '2') store.setViewMode('graph');
     if (e.key === '3') store.setViewMode('split');
+    if (e.key === '4') store.setViewMode('constellation');
+    if (e.key.toLowerCase() === 's') sanctuary.open('focus');
     if (e.key.toLowerCase() === 'b') sidebar.classList.toggle('collapsed');
   }
 });
