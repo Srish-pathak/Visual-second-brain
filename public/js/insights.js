@@ -149,8 +149,11 @@ export function extractFlashcards(notes) {
       for (let j = i + 1; j < lines.length && bodyLines.length < 4; j++) {
         if (lines[j].startsWith('#')) break;
         const t = lines[j].trim();
-        if (t && !t.startsWith('- [ ]') && !t.startsWith('- [x]')) {
-          bodyLines.push(t.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, target, alias) => alias || target));
+        if (t) {
+          const clean = t
+            .replace(/^-\s+\[[ xX]\]\s+/, '- ')
+            .replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, target, alias) => alias || target);
+          bodyLines.push(clean);
         }
       }
       if (bodyLines.length > 0) {

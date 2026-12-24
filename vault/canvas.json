@@ -1,12 +1,33 @@
 {
   "nodes": {
-    "second-brain-moc": { "x": 380, "y": 80 },
-    "evergreen-notes": { "x": 110, "y": 310 },
-    "spatial-thinking": { "x": 400, "y": 310 },
-    "progressive-summarization": { "x": 690, "y": 310 },
-    "build-personal-knowledge-studio": { "x": 130, "y": 560 },
-    "weekly-knowledge-review": { "x": 430, "y": 560 },
-    "how-to-take-smart-notes": { "x": 760, "y": 560 }
+    "second-brain-moc": {
+      "x": 380,
+      "y": 80
+    },
+    "evergreen-notes": {
+      "x": 110,
+      "y": 310
+    },
+    "spatial-thinking": {
+      "x": 400,
+      "y": 310
+    },
+    "progressive-summarization": {
+      "x": 690,
+      "y": 310
+    },
+    "build-personal-knowledge-studio": {
+      "x": 130,
+      "y": 560
+    },
+    "weekly-knowledge-review": {
+      "x": 430,
+      "y": 560
+    },
+    "how-to-take-smart-notes": {
+      "x": 760,
+      "y": 560
+    }
   },
   "frames": [
     {

@@ -115,6 +115,28 @@ export function createRequestHandler({
         return res.end(bundle);
       }
 
+      if (pathname === '/api/import' && req.method === 'POST') {
+        const payload = await readJsonBody(req);
+        const importedNotes = [];
+        for (const item of Array.isArray(payload.notes) ? payload.notes : []) {
+          const saved = await store.saveNote(item);
+          importedNotes.push(saved);
+        }
+        if (payload.canvas && typeof payload.canvas === 'object') {
+          const current = await store.getCanvas();
+          await store.saveCanvas({
+            nodes: { ...current.nodes, ...(payload.canvas.nodes || {}) },
+            frames: [...current.frames, ...(Array.isArray(payload.canvas.frames) ? payload.canvas.frames : [])],
+            manualEdges: [
+              ...current.manualEdges,
+              ...(Array.isArray(payload.canvas.manualEdges) ? payload.canvas.manualEdges : []),
+            ],
+          });
+        }
+        const [notes, canvas] = await Promise.all([store.listNotes(), store.getCanvas()]);
+        return sendJson(res, 200, { importedCount: importedNotes.length, notes, canvas });
+      }
+
       // Serve static assets from public/
       const requested = pathname === '/' ? '/index.html' : pathname;
       const resolved = path.resolve(publicDir, '.' + requested);

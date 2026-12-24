@@ -55,7 +55,84 @@ function toggleTheme() {
 }
 
 function exportVault() {
-  window.location.href = '/api/export';
+  const bundle = JSON.stringify(
+    {
+      exportedAt: new Date().toISOString(),
+      notes: store.notes,
+      canvas: store.canvas,
+    },
+    null,
+    2
+  );
+  const blob = new Blob([bundle], { type: 'application/json;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `synapse-vault-${new Date().toISOString().slice(0, 10)}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+async function createFromTemplate(kind) {
+  if (kind === 'source') {
+    await store.createNote({
+      title: 'New Source Note',
+      type: 'source',
+      tags: ['reading', 'source'],
+      content: '## Core Thesis\n- \n\n## Key Quotes & Highlights\n> \n\n## Linked Concepts\n- [[]]\n\nQ: What is the main takeaway from this source?\nA: ',
+    });
+  } else if (kind === 'project') {
+    await store.createNote({
+      title: 'New Project Brief',
+      type: 'project',
+      tags: ['project', 'active'],
+      content: '## Outcome & Why It Matters\n- \n\n## Milestones\n- [ ] Define scope\n- [ ] Connect relevant [[Second Brain MOC]] notes\n\n## Notes & Resources\n- ',
+    });
+  } else {
+    await store.createNote({
+      title: 'New Evergreen Concept',
+      type: 'concept',
+      tags: ['evergreen'],
+      content: '## Claim\nState one ==core idea== in your own words.\n\n## Why It Matters\n- \n\n## Connections\n- Related to [[]]',
+    });
+  }
+}
+
+async function handleImportFiles(fileList) {
+  const files = Array.from(fileList || []);
+  if (files.length === 0) return;
+
+  const mdNotes = [];
+  for (const file of files) {
+    const text = await file.text();
+    if (file.name.endsWith('.json')) {
+      try {
+        const parsed = JSON.parse(text);
+        await store.importBundle(parsed);
+      } catch {
+        // Ignore malformed JSON file
+      }
+    } else if (file.name.endsWith('.md')) {
+      const baseTitle = file.name.replace(/\.md$/i, '').replace(/[-_]+/g, ' ');
+      const h1 = text.match(/^#\s+(.+)$/m);
+      mdNotes.push({
+        title: h1 ? h1[1].trim() : baseTitle,
+        type: 'concept',
+        content: text,
+      });
+    }
+  }
+
+  if (mdNotes.length > 0) {
+    await store.importBundle({ notes: mdNotes });
+  }
+}
+
+const importFileInput = document.getElementById('importFileInput');
+function triggerImport() {
+  importFileInput.click();
 }
 
 const cmdPalette = new CommandPalette(store, {
@@ -65,6 +142,8 @@ const cmdPalette = new CommandPalette(store, {
   openDailyNote,
   toggleTheme,
   exportVault,
+  triggerImport,
+  createFromTemplate,
   openSanctuary: (tab) => sanctuary.open(tab),
 });
 
@@ -80,6 +159,14 @@ function renderSidebar() {
   document.getElementById('statNotes').textContent = store.notes.length;
   document.getElementById('statLinks').textContent = graphEdges.length;
   document.getElementById('statTags').textContent = tagCounts.size;
+
+  const vaultTag = document.getElementById('vaultModeTag');
+  if (vaultTag) {
+    vaultTag.textContent = store.isServerConnected ? 'Disk Vault' : 'Local Cache';
+    vaultTag.title = store.isServerConnected
+      ? 'Synced directly to vault/notes/*.md on disk'
+      : 'Running in offline browser storage mode';
+  }
 
   // Type chips
   const types = [
@@ -168,6 +255,11 @@ document.getElementById('newNoteBtn').addEventListener('click', () => {
 
 document.getElementById('dailyNoteBtn').addEventListener('click', openDailyNote);
 document.getElementById('themeToggleBtn').addEventListener('click', toggleTheme);
+document.getElementById('importBtn').addEventListener('click', triggerImport);
+importFileInput.addEventListener('change', async () => {
+  await handleImportFiles(importFileInput.files);
+  importFileInput.value = '';
+});
 document.getElementById('exportBtn').addEventListener('click', exportVault);
 
 // Global keyboard shortcuts
@@ -195,10 +287,13 @@ store.addEventListener('filters', renderSidebar);
 store.addEventListener('selection', renderSidebar);
 store.addEventListener('viewMode', (e) => applyViewMode(e.detail.mode));
 
-// Apply saved theme & boot
+// Apply saved theme & responsive sidebar default, then boot
 const savedTheme = localStorage.getItem('synapse_theme');
 if (savedTheme === 'light' || savedTheme === 'dark') {
   document.documentElement.setAttribute('data-theme', savedTheme);
+}
+if (window.innerWidth < 1024) {
+  sidebar.classList.add('collapsed');
 }
 
 store.load();

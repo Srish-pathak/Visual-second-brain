@@ -36,6 +36,15 @@ export function getAllTags(note) {
   return Array.from(new Set([...(note.tags || []), ...extractInlineTags(note.content)]));
 }
 
+export function slugify(input) {
+  const base = String(input || '')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return base || `note-${Date.now()}`;
+}
+
 export class BrainStore extends EventTarget {
   constructor() {
     super();
@@ -43,6 +52,7 @@ export class BrainStore extends EventTarget {
     this.canvas = { nodes: {}, frames: [], manualEdges: [] };
     this.activeNoteId = null;
     this.viewMode = 'canvas';
+    this.isServerConnected = false;
     this.filters = {
       query: '',
       type: 'all',
@@ -63,12 +73,17 @@ export class BrainStore extends EventTarget {
       const data = await res.json();
       this.notes = data.notes || [];
       this.canvas = data.canvas || { nodes: {}, frames: [], manualEdges: [] };
+      this.isServerConnected = true;
+      this.persistFallback();
     } catch {
+      this.isServerConnected = false;
       const cached = localStorage.getItem('synapse_vault_fallback');
       if (cached) {
         const parsed = JSON.parse(cached);
         this.notes = parsed.notes || [];
         this.canvas = parsed.canvas || { nodes: {}, frames: [], manualEdges: [] };
+      } else {
+        this.seedOfflineStarter();
       }
     }
 
@@ -78,6 +93,41 @@ export class BrainStore extends EventTarget {
       this.activeNoteId = moc.id;
     }
     this.emit('loaded');
+  }
+
+  seedOfflineStarter() {
+    const now = new Date().toISOString();
+    this.notes = [
+      {
+        id: 'second-brain-moc',
+        title: 'Second Brain MOC',
+        type: 'moc',
+        tags: ['pkm', 'moc'],
+        pinned: true,
+        createdAt: now,
+        updatedAt: now,
+        content: '# Welcome to Synapse\n\nStart capturing thoughts and connecting them with [[Evergreen Notes]].',
+      },
+      {
+        id: 'evergreen-notes',
+        title: 'Evergreen Notes',
+        type: 'concept',
+        tags: ['zettelkasten'],
+        pinned: true,
+        createdAt: now,
+        updatedAt: now,
+        content: '# Evergreen Notes\n\nKeep ==one clear idea per note== and link back to [[Second Brain MOC]].',
+      },
+    ];
+    this.canvas = {
+      nodes: {
+        'second-brain-moc': { x: 220, y: 140 },
+        'evergreen-notes': { x: 540, y: 140 },
+      },
+      frames: [],
+      manualEdges: [],
+    };
+    this.persistFallback();
   }
 
   persistFallback() {
@@ -235,13 +285,40 @@ export class BrainStore extends EventTarget {
   }
 
   async createNote({ title = 'Untitled Thought', type = 'concept', content = '', tags = [], position = null } = {}) {
-    const res = await fetch('/api/notes', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ title, type, content, tags }),
-    });
-    const data = await res.json();
-    const note = data.note;
+    let note;
+    try {
+      const res = await fetch('/api/notes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, type, content, tags }),
+      });
+      if (!res.ok) throw new Error('POST /api/notes failed');
+      const data = await res.json();
+      note = data.note;
+      this.isServerConnected = true;
+    } catch {
+      this.isServerConnected = false;
+      const now = new Date().toISOString();
+      const baseId = slugify(title);
+      let id = baseId;
+      let counter = 2;
+      while (this.getNoteById(id)) {
+        id = `${baseId}-${counter++}`;
+      }
+      note = {
+        id,
+        title: String(title || 'Untitled Thought').trim() || 'Untitled Thought',
+        type,
+        tags: Array.isArray(tags) ? tags : [],
+        pinned: false,
+        createdAt: now,
+        updatedAt: now,
+        content,
+        links: extractWikiLinks(content),
+        inlineTags: extractInlineTags(content),
+      };
+    }
+
     this.notes.unshift(note);
 
     if (position) {
@@ -302,7 +379,11 @@ export class BrainStore extends EventTarget {
   }
 
   async deleteNote(id) {
-    await fetch(`/api/notes/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    try {
+      await fetch(`/api/notes/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    } catch {
+      // Proceed with local removal when offline
+    }
     this.notes = this.notes.filter((n) => n.id !== id);
     delete this.canvas.nodes[id];
     this.canvas.manualEdges = (this.canvas.manualEdges || []).filter(
@@ -313,6 +394,60 @@ export class BrainStore extends EventTarget {
     }
     this.persistFallback();
     this.emit('notesChanged');
+    this.emit('selection', { id: this.activeNoteId });
+  }
+
+  async importBundle(payload) {
+    const incomingNotes = Array.isArray(payload.notes) ? payload.notes : [];
+    try {
+      const res = await fetch('/api/import', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) throw new Error('Import failed');
+      const data = await res.json();
+      this.notes = data.notes || this.notes;
+      this.canvas = data.canvas || this.canvas;
+      this.isServerConnected = true;
+    } catch {
+      this.isServerConnected = false;
+      const now = new Date().toISOString();
+      for (const item of incomingNotes) {
+        const id = slugify(item.id || item.title);
+        const note = {
+          id,
+          title: item.title || id,
+          type: item.type || 'concept',
+          tags: Array.isArray(item.tags) ? item.tags : [],
+          pinned: Boolean(item.pinned),
+          createdAt: item.createdAt || now,
+          updatedAt: now,
+          content: item.content || '',
+          links: extractWikiLinks(item.content || ''),
+          inlineTags: extractInlineTags(item.content || ''),
+        };
+        const idx = this.notes.findIndex((n) => n.id === id);
+        if (idx >= 0) this.notes[idx] = note;
+        else this.notes.unshift(note);
+      }
+      if (payload.canvas?.nodes) {
+        this.canvas.nodes = { ...this.canvas.nodes, ...payload.canvas.nodes };
+      }
+      if (Array.isArray(payload.canvas?.frames)) {
+        this.canvas.frames = [...this.canvas.frames, ...payload.canvas.frames];
+      }
+      if (Array.isArray(payload.canvas?.manualEdges)) {
+        this.canvas.manualEdges = [...this.canvas.manualEdges, ...payload.canvas.manualEdges];
+      }
+    }
+    this.ensureNodePositions();
+    this.persistFallback();
+    if (!this.activeNoteId && this.notes.length > 0) {
+      this.activeNoteId = this.notes[0].id;
+    }
+    this.emit('notesChanged');
+    this.emit('canvasChanged');
     this.emit('selection', { id: this.activeNoteId });
   }
 

@@ -70,7 +70,11 @@ export class CommandPalette {
       { label: 'Canvas: Zoom to Fit', sub: 'Command', run: () => this.handlers.zoomToFit() },
       { label: 'Canvas: Auto-Layout Clusters', sub: 'Command', run: () => this.handlers.autoLayout() },
       { label: 'Note: Open Today Daily Note', sub: 'Command', run: () => this.handlers.openDailyNote() },
+      { label: 'Template: New Book / Source Note', sub: 'Template', run: () => this.handlers.createFromTemplate('source') },
+      { label: 'Template: New Project Brief', sub: 'Template', run: () => this.handlers.createFromTemplate('project') },
+      { label: 'Template: New Evergreen Concept', sub: 'Template', run: () => this.handlers.createFromTemplate('concept') },
       { label: 'Theme: Toggle Dark / Light', sub: 'Command', run: () => this.handlers.toggleTheme() },
+      { label: 'Vault: Import Markdown / JSON', sub: 'Command', run: () => this.handlers.triggerImport() },
       { label: 'Vault: Export JSON Bundle', sub: 'Command', run: () => this.handlers.exportVault() },
     ];
   }

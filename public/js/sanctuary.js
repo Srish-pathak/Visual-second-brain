@@ -32,6 +32,29 @@ class AmbientSoundEngine {
     }
   }
 
+  playCompletionChime() {
+    try {
+      this.ensureContext();
+      const now = this.ctx.currentTime;
+      [523.25, 659.25, 783.99].forEach((freq, idx) => {
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        const start = now + idx * 0.14;
+        g.gain.setValueAtTime(0.0001, start);
+        g.gain.exponentialRampToValueAtTime(0.18, start + 0.04);
+        g.gain.exponentialRampToValueAtTime(0.0001, start + 0.7);
+        osc.connect(g);
+        g.connect(this.masterGain);
+        osc.start(start);
+        osc.stop(start + 0.75);
+      });
+    } catch {
+      // Ignore audio restrictions
+    }
+  }
+
   stop() {
     for (const node of this.activeNodes) {
       try {
@@ -292,6 +315,7 @@ export class FocusSanctuary {
       this.renderTimer();
       if (this.remainingSec === 0) {
         this.pauseTimer();
+        this.sound.playCompletionChime();
         this.sessionsCompleted += 1;
         localStorage.setItem(FOCUS_COUNT_KEY, String(this.sessionsCompleted));
         this.remainingSec = this.durationSec;

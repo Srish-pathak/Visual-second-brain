@@ -59,9 +59,26 @@ export class EditorPanel {
       if (note && this.onLocateNote) this.onLocateNote(note.id);
     });
 
+    this.deleteConfirmTimer = null;
     this.deleteBtn.addEventListener('click', async () => {
       const note = this.store.getActiveNote();
       if (!note) return;
+      if (this.deleteBtn.dataset.armed !== 'true') {
+        this.deleteBtn.dataset.armed = 'true';
+        this.deleteBtn.classList.add('armed');
+        this.deleteBtn.title = 'Click again to confirm delete';
+        clearTimeout(this.deleteConfirmTimer);
+        this.deleteConfirmTimer = setTimeout(() => {
+          this.deleteBtn.dataset.armed = 'false';
+          this.deleteBtn.classList.remove('armed');
+          this.deleteBtn.title = 'Delete Note';
+        }, 3000);
+        return;
+      }
+      clearTimeout(this.deleteConfirmTimer);
+      this.deleteBtn.dataset.armed = 'false';
+      this.deleteBtn.classList.remove('armed');
+      this.deleteBtn.title = 'Delete Note';
       await this.store.deleteNote(note.id);
     });
 
@@ -231,7 +248,16 @@ export class EditorPanel {
     const raw = this.markdownInput.value || '';
     const lines = raw.split('\n');
     const htmlParts = [];
-    let listOpen = false;
+    let listTag = null;
+    let inCodeBlock = false;
+    let codeLines = [];
+
+    const closeList = () => {
+      if (listTag) {
+        htmlParts.push(`</${listTag}>`);
+        listTag = null;
+      }
+    };
 
     const formatInline = (line) => {
       let s = escapeHtml(line);
@@ -239,6 +265,7 @@ export class EditorPanel {
       s = s.replace(/==([^=\n]+)==/g, '<mark class="cloze-mark">$1</mark>');
       s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
       s = s.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+      s = s.replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
       s = s.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, target, alias) => {
         const resolved = this.store.resolveNoteByTitleOrId(target);
         const label = alias || target;
@@ -250,13 +277,31 @@ export class EditorPanel {
     };
 
     lines.forEach((line, lineIdx) => {
+      if (line.trim().startsWith('```')) {
+        closeList();
+        if (!inCodeBlock) {
+          inCodeBlock = true;
+          codeLines = [];
+        } else {
+          inCodeBlock = false;
+          htmlParts.push(`<pre class="preview-code"><code>${escapeHtml(codeLines.join('\n'))}</code></pre>`);
+        }
+        return;
+      }
+      if (inCodeBlock) {
+        codeLines.push(line);
+        return;
+      }
+
       const checkMatch = line.match(/^\s*-\s+\[([ xX])\]\s+(.*)$/);
       const bulletMatch = line.match(/^\s*[-*]\s+(.*)$/);
+      const numMatch = line.match(/^\s*\d+\.\s+(.*)$/);
 
       if (checkMatch) {
-        if (!listOpen) {
+        if (listTag !== 'ul') {
+          closeList();
           htmlParts.push('<ul style="list-style:none;padding-left:6px">');
-          listOpen = true;
+          listTag = 'ul';
         }
         const checked = checkMatch[1].toLowerCase() === 'x';
         htmlParts.push(
@@ -266,20 +311,29 @@ export class EditorPanel {
       }
 
       if (bulletMatch) {
-        if (!listOpen) {
+        if (listTag !== 'ul') {
+          closeList();
           htmlParts.push('<ul>');
-          listOpen = true;
+          listTag = 'ul';
         }
         htmlParts.push(`<li>${formatInline(bulletMatch[1])}</li>`);
         return;
       }
 
-      if (listOpen) {
-        htmlParts.push('</ul>');
-        listOpen = false;
+      if (numMatch) {
+        if (listTag !== 'ol') {
+          closeList();
+          htmlParts.push('<ol>');
+          listTag = 'ol';
+        }
+        htmlParts.push(`<li>${formatInline(numMatch[1])}</li>`);
+        return;
       }
 
-      if (line.startsWith('### ')) htmlParts.push(`<h3>${formatInline(line.slice(4))}</h3>`);
+      closeList();
+
+      if (/^---+$/.test(line.trim())) htmlParts.push('<hr class="preview-hr" />');
+      else if (line.startsWith('### ')) htmlParts.push(`<h3>${formatInline(line.slice(4))}</h3>`);
       else if (line.startsWith('## ')) htmlParts.push(`<h2>${formatInline(line.slice(3))}</h2>`);
       else if (line.startsWith('# ')) htmlParts.push(`<h1>${formatInline(line.slice(2))}</h1>`);
       else if (line.startsWith('> ')) htmlParts.push(`<blockquote>${formatInline(line.slice(2))}</blockquote>`);
@@ -287,7 +341,10 @@ export class EditorPanel {
       else htmlParts.push(`<p>${formatInline(line)}</p>`);
     });
 
-    if (listOpen) htmlParts.push('</ul>');
+    if (inCodeBlock) {
+      htmlParts.push(`<pre class="preview-code"><code>${escapeHtml(codeLines.join('\n'))}</code></pre>`);
+    }
+    closeList();
     this.previewPane.innerHTML = htmlParts.join('');
 
     // Bind wikilink clicks

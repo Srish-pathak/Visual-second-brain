@@ -60,10 +60,10 @@ test('extractInlineTags ignores code blocks and extracts lowercase tags', () => 
   assert.deepEqual(extractInlineTags(md), ['synthesis', 'pkm', 'focus-2026']);
 });
 
-test('serializeMarkdownNote and parseMarkdownNote round-trip cleanly', () => {
+test('serializeMarkdownNote and parseMarkdownNote round-trip cleanly including quotes', () => {
   const note = {
     id: 'test-note',
-    title: 'Test Note',
+    title: 'Test "Quoted" Note',
     type: 'project',
     tags: ['alpha', 'beta'],
     pinned: true,
@@ -75,7 +75,7 @@ test('serializeMarkdownNote and parseMarkdownNote round-trip cleanly', () => {
   const parsed = parseMarkdownNote(serialized, 'fallback');
 
   assert.equal(parsed.id, 'test-note');
-  assert.equal(parsed.title, 'Test Note');
+  assert.equal(parsed.title, 'Test "Quoted" Note');
   assert.equal(parsed.type, 'project');
   assert.deepEqual(parsed.tags, ['alpha', 'beta']);
   assert.equal(parsed.pinned, true);
@@ -134,6 +134,21 @@ test('VaultStore CRUD and HTTP handler integration', async () => {
     assert.equal(vaultRes.json.notes.length, 1);
     assert.equal(vaultRes.json.canvas.nodes[created.id].x, 250);
 
+    // Import bundle endpoint
+    const importRes = await invokeHandler(handler, 'POST', '/api/import', {
+      notes: [
+        { title: 'Imported Thought', type: 'source', tags: ['imported'], content: 'From markdown import' },
+      ],
+      canvas: {
+        nodes: { 'imported-thought': { x: 400, y: 220 } },
+        frames: [],
+        manualEdges: [],
+      },
+    });
+    assert.equal(importRes.status, 200);
+    assert.equal(importRes.json.importedCount, 1);
+    assert.equal(importRes.json.notes.length, 2);
+
     // Delete note cleans up canvas node too
     const delRes = await invokeHandler(handler, 'DELETE', `/api/notes/${created.id}`);
     assert.equal(delRes.status, 200);
@@ -141,7 +156,8 @@ test('VaultStore CRUD and HTTP handler integration', async () => {
     const store = new VaultStore(tmpDir);
     const remaining = await store.listNotes();
     const canvasAfter = await store.getCanvas();
-    assert.equal(remaining.length, 0);
+    assert.equal(remaining.length, 1);
+    assert.equal(remaining[0].id, 'imported-thought');
     assert.equal(canvasAfter.nodes[created.id], undefined);
   } finally {
     await fs.rm(tmpDir, { recursive: true, force: true });

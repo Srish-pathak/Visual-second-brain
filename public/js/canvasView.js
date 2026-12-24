@@ -195,6 +195,12 @@ export class SpatialCanvasView {
       maxX = Math.max(maxX, p.x + CARD_WIDTH);
       maxY = Math.max(maxY, p.y + CARD_HEIGHT_EST);
     }
+    for (const f of this.store.canvas.frames || []) {
+      minX = Math.min(minX, f.x);
+      minY = Math.min(minY, f.y);
+      maxX = Math.max(maxX, f.x + f.w);
+      maxY = Math.max(maxY, f.y + f.h);
+    }
 
     const rect = this.viewport.getBoundingClientRect();
     if (!rect.width || !rect.height) return;

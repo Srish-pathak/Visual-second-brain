@@ -20,7 +20,7 @@
         <div class="brand">
           <span class="brand-dot"></span>
           <span class="brand-name">Synapse</span>
-          <span class="brand-tag">Second Brain</span>
+          <span id="vaultModeTag" class="brand-tag">Second Brain</span>
         </div>
       </div>
 
@@ -85,6 +85,14 @@
             <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
           </svg>
         </button>
+        <button id="importBtn" class="icon-btn" title="Import Markdown (.md) or Vault (.json)">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="17 8 12 3 7 8" />
+            <line x1="12" y1="3" x2="12" y2="15" />
+          </svg>
+        </button>
+        <input id="importFileInput" type="file" accept=".json,.md" multiple class="hidden" />
         <button id="exportBtn" class="icon-btn" title="Export Vault JSON">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
