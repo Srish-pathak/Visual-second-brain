@@ -1,4 +1,4 @@
-# Synapse — Visual Second Brain
+# Synapse
 
 A local-first **Visual Second Brain** combining an **Infinite Spatial Canvas**, a **Force-Directed Knowledge Graph**, and **Bi-directional Markdown Notes** stored directly on disk as `.md` files.
 
