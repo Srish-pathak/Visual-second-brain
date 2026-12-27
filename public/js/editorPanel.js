@@ -1,3 +1,5 @@
+import { computeNoteStats } from './insights.js';
+
 function escapeHtml(text) {
   return String(text || '')
     .replace(/&/g, '&amp;')
@@ -21,6 +23,7 @@ export class EditorPanel {
     this.tagsListEl = document.getElementById('noteTagsList');
     this.addTagInput = document.getElementById('addTagInput');
     this.saveStatus = document.getElementById('saveStatus');
+    this.noteStatsLabel = document.getElementById('noteStatsLabel');
     this.bodyWrap = document.getElementById('editorBodyWrap');
     this.markdownInput = document.getElementById('noteMarkdownInput');
     this.previewPane = document.getElementById('notePreviewPane');
@@ -142,9 +145,14 @@ export class EditorPanel {
 
     this.markdownInput.addEventListener('input', () => {
       this.store.updateActiveNoteLocal({ content: this.markdownInput.value });
+      this.updateNoteStats();
       this.renderPreview();
       this.renderConnections();
       this.updateAutocomplete();
+    });
+
+    document.querySelectorAll('.md-tool-btn').forEach((btn) => {
+      btn.addEventListener('click', () => this.applyMarkdownAction(btn.dataset.md));
     });
 
     this.markdownInput.addEventListener('keydown', (e) => {
@@ -244,6 +252,66 @@ export class EditorPanel {
     this.renderConnections();
   }
 
+  updateNoteStats() {
+    if (!this.noteStatsLabel) return;
+    const { words, readingMin } = computeNoteStats(this.markdownInput.value);
+    this.noteStatsLabel.textContent = `${words} ${words === 1 ? 'word' : 'words'} · ${readingMin}m`;
+  }
+
+  applyMarkdownAction(action) {
+    const el = this.markdownInput;
+    const start = el.selectionStart;
+    const end = el.selectionEnd;
+    const val = el.value;
+    const selected = val.slice(start, end);
+
+    let replacement = selected;
+    let cursorOffset = 0;
+
+    if (action === 'bold') {
+      const inner = selected || 'bold text';
+      replacement = `**${inner}**`;
+      cursorOffset = selected ? replacement.length : 2;
+    } else if (action === 'italic') {
+      const inner = selected || 'italic text';
+      replacement = `*${inner}*`;
+      cursorOffset = selected ? replacement.length : 1;
+    } else if (action === 'cloze') {
+      const inner = selected || 'key idea';
+      replacement = `==${inner}==`;
+      cursorOffset = selected ? replacement.length : 2;
+    } else if (action === 'wikilink') {
+      const inner = selected || '';
+      replacement = `[[${inner}]]`;
+      cursorOffset = selected ? replacement.length : 2;
+    } else if (action === 'h2') {
+      replacement = `${start > 0 && val[start - 1] !== '\n' ? '\n' : ''}## ${selected || 'Section'}`;
+      cursorOffset = replacement.length;
+    } else if (action === 'task') {
+      replacement = `${start > 0 && val[start - 1] !== '\n' ? '\n' : ''}- [ ] ${selected || 'Action item'}`;
+      cursorOffset = replacement.length;
+    } else if (action === 'quote') {
+      replacement = `${start > 0 && val[start - 1] !== '\n' ? '\n' : ''}> ${selected || 'Quote'}`;
+      cursorOffset = replacement.length;
+    } else if (action === 'qa') {
+      replacement = `${start > 0 && val[start - 1] !== '\n' ? '\n\n' : ''}Q: ${selected || 'Question?'}\nA: Answer`;
+      cursorOffset = replacement.length;
+    } else if (action === 'code') {
+      replacement = `\n\`\`\`\n${selected || 'code'}\n\`\`\`\n`;
+      cursorOffset = replacement.length;
+    }
+
+    el.value = val.slice(0, start) + replacement + val.slice(end);
+    el.focus();
+    const pos = start + cursorOffset;
+    el.setSelectionRange(pos, pos);
+    this.store.updateActiveNoteLocal({ content: el.value });
+    this.updateNoteStats();
+    this.renderPreview();
+    this.renderConnections();
+    if (action === 'wikilink') this.updateAutocomplete();
+  }
+
   render() {
     const note = this.store.getActiveNote();
     if (!note) {
@@ -258,6 +326,7 @@ export class EditorPanel {
     this.typeSelect.value = note.type;
     this.pinBtn.classList.toggle('active', Boolean(note.pinned));
     this.markdownInput.value = note.content || '';
+    this.updateNoteStats();
     this.renderTags(note);
     this.renderPreview();
     this.renderConnections();

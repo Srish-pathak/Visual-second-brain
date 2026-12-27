@@ -19,6 +19,8 @@ import {
   extractAllTasks,
   findOrphanNotes,
   rewriteWikiLinksOnRename,
+  computeNoteStats,
+  mergeVaultStates,
 } from '../public/js/insights.js';
 
 async function invokeHandler(handler, method, url, body = null) {
@@ -260,4 +262,44 @@ test('extractAllTasks, findOrphanNotes, and rewriteWikiLinksOnRename work accura
   const rewritten = rewriteWikiLinksOnRename(notes[0].content, 'Core Idea', 'Atomic Idea');
   assert.match(rewritten, /\[\[Atomic Idea\]\]/);
   assert.match(rewritten, /\[\[Atomic Idea\|core\]\]/);
+});
+
+test('computeNoteStats and mergeVaultStates preserve newer local edits and deletions', () => {
+  const stats = computeNoteStats('One two three four five');
+  assert.equal(stats.words, 5);
+  assert.equal(stats.readingMin, 1);
+
+  const serverState = {
+    notes: [
+      { id: 'keep', title: 'Server Old', updatedAt: '2026-12-27T10:00:00.000Z', content: 'old' },
+      { id: 'deleted-by-user', title: 'Deleted', updatedAt: '2026-12-27T10:00:00.000Z', content: 'bye' },
+    ],
+    canvas: {
+      nodes: { keep: { x: 10, y: 10 }, 'deleted-by-user': { x: 90, y: 90 } },
+      frames: [],
+      manualEdges: [],
+    },
+  };
+
+  const localState = {
+    notes: [
+      { id: 'keep', title: 'Local Newer', updatedAt: '2026-12-27T10:05:00.000Z', content: 'new' },
+      { id: 'local-only', title: 'User Note', updatedAt: '2026-12-27T10:06:00.000Z', content: 'mine' },
+    ],
+    deletedIds: ['deleted-by-user'],
+    canvas: {
+      nodes: { keep: { x: 200, y: 300 }, 'local-only': { x: 400, y: 120 } },
+      frames: [],
+      manualEdges: [],
+    },
+  };
+
+  const merged = mergeVaultStates(serverState, localState);
+  assert.equal(merged.needsServerSync, true);
+  assert.equal(merged.notes.length, 2);
+  assert.equal(merged.notes.find((n) => n.id === 'keep').title, 'Local Newer');
+  assert.ok(merged.notes.some((n) => n.id === 'local-only'));
+  assert.equal(merged.notes.some((n) => n.id === 'deleted-by-user'), false);
+  assert.equal(merged.canvas.nodes['deleted-by-user'], undefined);
+  assert.equal(merged.canvas.nodes.keep.x, 200);
 });

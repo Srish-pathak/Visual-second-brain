@@ -253,3 +253,86 @@ export function rewriteWikiLinksOnRename(content, oldTitle, newTitle) {
   const regex = new RegExp(`\\[\\[${escaped}(\\|[^\\]\\n]+)?\\]\\]`, 'gi');
   return String(content || '').replace(regex, (_, aliasPart = '') => `[[${newTitle.trim()}${aliasPart}]]`);
 }
+
+/**
+ * Compute live word count, character count, and estimated reading time for a note.
+ */
+export function computeNoteStats(content) {
+  const text = String(content || '').trim();
+  const words = text ? text.split(/\s+/).filter(Boolean).length : 0;
+  const chars = text.length;
+  const readingMin = Math.max(1, Math.ceil(words / 200));
+  return { words, chars, readingMin };
+}
+
+/**
+ * Merge server vault state with browser-cached state, preserving newest edits and deletions
+ * across ephemeral server restarts (e.g. Render free-tier sleep).
+ */
+export function mergeVaultStates(serverState, localState) {
+  const serverNotes = Array.isArray(serverState?.notes) ? serverState.notes : [];
+  const localNotes = Array.isArray(localState?.notes) ? localState.notes : [];
+  const deletedSet = new Set(Array.isArray(localState?.deletedIds) ? localState.deletedIds : []);
+
+  const mergedMap = new Map();
+  let needsServerSync = false;
+
+  for (const n of serverNotes) {
+    if (!deletedSet.has(n.id)) {
+      mergedMap.set(n.id, n);
+    } else {
+      needsServerSync = true;
+    }
+  }
+
+  for (const ln of localNotes) {
+    if (deletedSet.has(ln.id)) continue;
+    const sn = mergedMap.get(ln.id);
+    if (!sn) {
+      mergedMap.set(ln.id, ln);
+      needsServerSync = true;
+    } else {
+      const lt = new Date(ln.updatedAt || 0).getTime();
+      const st = new Date(sn.updatedAt || 0).getTime();
+      if (lt > st + 1000) {
+        mergedMap.set(ln.id, ln);
+        needsServerSync = true;
+      }
+    }
+  }
+
+  const notes = Array.from(mergedMap.values()).sort(
+    (a, b) => new Date(b.updatedAt || 0) - new Date(a.updatedAt || 0)
+  );
+  const activeIds = new Set(notes.map((n) => n.id));
+
+  const sCanvas = serverState?.canvas || {};
+  const lCanvas = localState?.canvas || {};
+
+  const nodes = { ...(sCanvas.nodes || {}), ...(lCanvas.nodes || {}) };
+  for (const key of Object.keys(nodes)) {
+    if (!activeIds.has(key)) delete nodes[key];
+  }
+
+  const frameMap = new Map();
+  for (const f of [...(sCanvas.frames || []), ...(lCanvas.frames || [])]) {
+    if (f?.id) frameMap.set(f.id, f);
+  }
+
+  const edgeMap = new Map();
+  for (const e of [...(sCanvas.manualEdges || []), ...(lCanvas.manualEdges || [])]) {
+    if (e?.id && activeIds.has(e.from) && activeIds.has(e.to)) {
+      edgeMap.set(e.id, e);
+    }
+  }
+
+  return {
+    notes,
+    canvas: {
+      nodes,
+      frames: Array.from(frameMap.values()),
+      manualEdges: Array.from(edgeMap.values()),
+    },
+    needsServerSync,
+  };
+}

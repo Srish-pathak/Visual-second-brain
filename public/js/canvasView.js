@@ -14,6 +14,9 @@ export class SpatialCanvasView {
     this.cardsLayer = document.getElementById('canvasCardsLayer');
     this.zoomLabel = document.getElementById('canvasZoomLabel');
     this.connectBtn = document.getElementById('canvasConnectBtn');
+    this.minimap = document.getElementById('canvasMinimap');
+    this.minimapCtx = this.minimap ? this.minimap.getContext('2d') : null;
+    this.minimapTransform = null;
 
     this.panX = 40;
     this.panY = 40;
@@ -155,6 +158,26 @@ export class SpatialCanvasView {
       }
     });
 
+    if (this.minimap) {
+      const jumpFromMinimap = (e) => {
+        if (!this.minimapTransform) return;
+        const rect = this.minimap.getBoundingClientRect();
+        const mx = e.clientX - rect.left;
+        const my = e.clientY - rect.top;
+        const { minX, minY, scale, padX, padY } = this.minimapTransform;
+        const worldX = minX + (mx - padX) / scale;
+        const worldY = minY + (my - padY) / scale;
+        const vpRect = this.viewport.getBoundingClientRect();
+        this.panX = vpRect.width / 2 - worldX * this.zoom;
+        this.panY = vpRect.height / 2 - worldY * this.zoom;
+        this.applyTransform();
+      };
+      this.minimap.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        jumpFromMinimap(e);
+      });
+    }
+
     this.store.addEventListener('loaded', () => {
       this.render();
       this.zoomToFit();
@@ -179,6 +202,7 @@ export class SpatialCanvasView {
     const gridPx = Math.max(10, 24 * this.zoom);
     this.viewport.style.backgroundSize = `${gridPx}px ${gridPx}px`;
     this.zoomLabel.textContent = `${Math.round(this.zoom * 100)}%`;
+    this.renderMinimap();
   }
 
   zoomBy(factor) {
@@ -501,6 +525,12 @@ export class SpatialCanvasView {
         window.addEventListener('pointerup', onUp);
       });
 
+      card.addEventListener('dblclick', (e) => {
+        e.stopPropagation();
+        this.store.setActiveNote(note.id);
+        this.store.emit('editNoteRequested', { id: note.id });
+      });
+
       this.cardsLayer.appendChild(card);
       this.cardEls.set(note.id, card);
     }
@@ -548,5 +578,83 @@ export class SpatialCanvasView {
       el.classList.toggle('selected', id === this.store.activeNoteId);
     }
     this.renderEdges();
+    this.renderMinimap();
+  }
+
+  renderMinimap() {
+    if (!this.minimap || !this.minimapCtx) return;
+    const ctx = this.minimapCtx;
+    const w = this.minimap.width;
+    const h = this.minimap.height;
+    ctx.clearRect(0, 0, w, h);
+
+    const notes = this.store.getFilteredNotes();
+    const frames = this.store.canvas.frames || [];
+    if (notes.length === 0 && frames.length === 0) return;
+
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+    for (const n of notes) {
+      const p = this.store.canvas.nodes[n.id] || { x: 0, y: 0 };
+      minX = Math.min(minX, p.x);
+      minY = Math.min(minY, p.y);
+      maxX = Math.max(maxX, p.x + CARD_WIDTH);
+      maxY = Math.max(maxY, p.y + CARD_HEIGHT_EST);
+    }
+    for (const f of frames) {
+      minX = Math.min(minX, f.x);
+      minY = Math.min(minY, f.y);
+      maxX = Math.max(maxX, f.x + f.w);
+      maxY = Math.max(maxY, f.y + f.h);
+    }
+
+    const spanW = Math.max(300, maxX - minX);
+    const spanH = Math.max(200, maxY - minY);
+    const pad = 10;
+    const scale = Math.min((w - pad * 2) / spanW, (h - pad * 2) / spanH);
+    const padX = (w - spanW * scale) / 2;
+    const padY = (h - spanH * scale) / 2;
+    this.minimapTransform = { minX, minY, scale, padX, padY };
+
+    for (const f of frames) {
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(
+        padX + (f.x - minX) * scale,
+        padY + (f.y - minY) * scale,
+        f.w * scale,
+        f.h * scale
+      );
+    }
+
+    for (const n of notes) {
+      const p = this.store.canvas.nodes[n.id] || { x: 0, y: 0 };
+      const meta = TYPE_META[n.type] || TYPE_META.concept;
+      ctx.fillStyle = n.id === this.store.activeNoteId ? '#ffffff' : meta.color;
+      ctx.fillRect(
+        padX + (p.x - minX) * scale,
+        padY + (p.y - minY) * scale,
+        Math.max(4, CARD_WIDTH * scale),
+        Math.max(3, CARD_HEIGHT_EST * scale)
+      );
+    }
+
+    const vpRect = this.viewport.getBoundingClientRect();
+    if (vpRect.width && vpRect.height) {
+      const vx = -this.panX / this.zoom;
+      const vy = -this.panY / this.zoom;
+      const vw = vpRect.width / this.zoom;
+      const vh = vpRect.height / this.zoom;
+      ctx.strokeStyle = 'rgba(124, 140, 255, 0.9)';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(
+        padX + (vx - minX) * scale,
+        padY + (vy - minY) * scale,
+        vw * scale,
+        vh * scale
+      );
+    }
   }
 }

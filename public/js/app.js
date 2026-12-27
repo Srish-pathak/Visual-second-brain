@@ -333,6 +333,10 @@ store.addEventListener('notesChanged', renderSidebar);
 store.addEventListener('filters', renderSidebar);
 store.addEventListener('selection', renderSidebar);
 store.addEventListener('viewMode', (e) => applyViewMode(e.detail.mode));
+store.addEventListener('editNoteRequested', () => {
+  editorPanel.setMode('write');
+  editorPanel.markdownInput.focus();
+});
 
 // Apply saved theme & responsive sidebar default, then boot
 const savedTheme = localStorage.getItem('synapse_theme');

@@ -1858,3 +1858,61 @@ html, body {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* Markdown formatting toolbar & Canvas minimap */
+.md-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-app);
+}
+
+.md-tool-btn {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 11px;
+  padding: 3px 7px;
+  border-radius: 5px;
+  cursor: pointer;
+  font-family: var(--font-sans);
+}
+
+.md-tool-btn:hover {
+  background: var(--bg-elevated);
+  border-color: var(--border);
+  color: var(--text-primary);
+}
+
+.editor-write-pane {
+  display: flex;
+  flex-direction: column;
+}
+
+.editor-write-pane .note-markdown-input {
+  flex: 1;
+  min-height: 0;
+}
+
+.canvas-minimap {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  width: 164px;
+  height: 108px;
+  border-radius: 10px;
+  background: var(--glass);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+  cursor: pointer;
+  z-index: 10;
+}
+
+@media (max-width: 900px) {
+  .canvas-minimap {
+    display: none;
+  }
+}

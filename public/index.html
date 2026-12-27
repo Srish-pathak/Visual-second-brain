@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Synapse — Visual Second Brain</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
@@ -180,8 +181,9 @@
           </div>
 
           <div class="canvas-hint">
-            Double-click canvas to drop a thought &middot; Drag handles to link &middot; Scroll to zoom
+            Double-click canvas to drop a thought &middot; Double-click card to edit &middot; Scroll to zoom
           </div>
+          <canvas id="canvasMinimap" class="canvas-minimap" width="164" height="108" title="Canvas Minimap (click to jump)"></canvas>
         </section>
 
         <!-- Knowledge Graph Pane -->
@@ -283,12 +285,26 @@
                 <button class="mode-tab" data-mode="write">Edit</button>
                 <button class="mode-tab" data-mode="split">Split</button>
               </div>
-              <span id="saveStatus" class="save-status">Saved</span>
+              <div style="display:flex;align-items:center;gap:8px">
+                <span id="noteStatsLabel" class="save-status">0 words</span>
+                <span id="saveStatus" class="save-status">Saved</span>
+              </div>
             </div>
           </div>
 
           <div class="editor-body-wrap mode-preview" id="editorBodyWrap">
             <div class="editor-write-pane">
+              <div class="md-toolbar" id="mdToolbar">
+                <button type="button" class="md-tool-btn" data-md="h2" title="Heading 2">H2</button>
+                <button type="button" class="md-tool-btn" data-md="bold" title="Bold (**text**)"><strong>B</strong></button>
+                <button type="button" class="md-tool-btn" data-md="italic" title="Italic (*text*)"><em>I</em></button>
+                <button type="button" class="md-tool-btn" data-md="wikilink" title="Insert [[WikiLink]]">[[Link]]</button>
+                <button type="button" class="md-tool-btn" data-md="cloze" title="Highlight Cloze Flashcard (==text==)">==Cloze==</button>
+                <button type="button" class="md-tool-btn" data-md="task" title="Insert Checklist Task">Task</button>
+                <button type="button" class="md-tool-btn" data-md="qa" title="Insert Q/A Flashcard">Q/A</button>
+                <button type="button" class="md-tool-btn" data-md="quote" title="Blockquote">Quote</button>
+                <button type="button" class="md-tool-btn" data-md="code" title="Code Block">Code</button>
+              </div>
               <textarea id="noteMarkdownInput" class="note-markdown-input" placeholder="Write Markdown here... Use [[Note Title]] to link thoughts and #tags to organize."></textarea>
               <div id="wikilinkAutocomplete" class="wikilink-autocomplete hidden"></div>
             </div>

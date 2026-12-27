@@ -1,4 +1,4 @@
-import { rewriteWikiLinksOnRename } from './insights.js';
+import { rewriteWikiLinksOnRename, mergeVaultStates } from './insights.js';
 
 export const TYPE_META = {
   concept: { label: 'Concept', color: '#7c8cff' },
@@ -55,6 +55,7 @@ export class BrainStore extends EventTarget {
     this.activeNoteId = null;
     this.viewMode = 'canvas';
     this.isServerConnected = false;
+    this.deletedIds = [];
     this.filters = {
       query: '',
       type: 'all',
@@ -69,21 +70,40 @@ export class BrainStore extends EventTarget {
   }
 
   async load() {
+    let localCache = null;
+    try {
+      const cached = localStorage.getItem('synapse_vault_fallback');
+      if (cached) localCache = JSON.parse(cached);
+    } catch {
+      localCache = null;
+    }
+
     try {
       const res = await fetch('/api/vault');
       if (!res.ok) throw new Error('API unavailable');
       const data = await res.json();
-      this.notes = data.notes || [];
-      this.canvas = data.canvas || { nodes: {}, frames: [], manualEdges: [] };
       this.isServerConnected = true;
+
+      if (localCache && (localCache.notes?.length || localCache.deletedIds?.length)) {
+        const merged = mergeVaultStates(data, localCache);
+        this.notes = merged.notes;
+        this.canvas = merged.canvas;
+        this.deletedIds = Array.isArray(localCache.deletedIds) ? localCache.deletedIds : [];
+        if (merged.needsServerSync) {
+          this.syncMergedToServer(data.notes || []);
+        }
+      } else {
+        this.notes = data.notes || [];
+        this.canvas = data.canvas || { nodes: {}, frames: [], manualEdges: [] };
+        this.deletedIds = [];
+      }
       this.persistFallback();
     } catch {
       this.isServerConnected = false;
-      const cached = localStorage.getItem('synapse_vault_fallback');
-      if (cached) {
-        const parsed = JSON.parse(cached);
-        this.notes = parsed.notes || [];
-        this.canvas = parsed.canvas || { nodes: {}, frames: [], manualEdges: [] };
+      if (localCache) {
+        this.notes = localCache.notes || [];
+        this.canvas = localCache.canvas || { nodes: {}, frames: [], manualEdges: [] };
+        this.deletedIds = Array.isArray(localCache.deletedIds) ? localCache.deletedIds : [];
       } else {
         this.seedOfflineStarter();
       }
@@ -95,6 +115,24 @@ export class BrainStore extends EventTarget {
       this.activeNoteId = moc.id;
     }
     this.emit('loaded');
+  }
+
+  async syncMergedToServer(serverNotes = []) {
+    try {
+      const serverIds = new Set(serverNotes.map((n) => n.id));
+      for (const delId of this.deletedIds) {
+        if (serverIds.has(delId)) {
+          await fetch(`/api/notes/${encodeURIComponent(delId)}`, { method: 'DELETE' });
+        }
+      }
+      await fetch('/api/import', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ notes: this.notes, canvas: this.canvas }),
+      });
+    } catch {
+      // Ignore transient background sync issues
+    }
   }
 
   seedOfflineStarter() {
@@ -136,7 +174,11 @@ export class BrainStore extends EventTarget {
     try {
       localStorage.setItem(
         'synapse_vault_fallback',
-        JSON.stringify({ notes: this.notes, canvas: this.canvas })
+        JSON.stringify({
+          notes: this.notes,
+          canvas: this.canvas,
+          deletedIds: this.deletedIds,
+        })
       );
     } catch {
       // Ignore storage quota issues
@@ -322,6 +364,7 @@ export class BrainStore extends EventTarget {
     }
 
     this.notes.unshift(note);
+    this.deletedIds = this.deletedIds.filter((d) => d !== note.id);
 
     if (position) {
       this.canvas.nodes[note.id] = { x: Math.round(position.x), y: Math.round(position.y) };
@@ -423,6 +466,9 @@ export class BrainStore extends EventTarget {
       await fetch(`/api/notes/${encodeURIComponent(id)}`, { method: 'DELETE' });
     } catch {
       // Proceed with local removal when offline
+    }
+    if (!this.deletedIds.includes(id)) {
+      this.deletedIds.push(id);
     }
     this.notes = this.notes.filter((n) => n.id !== id);
     delete this.canvas.nodes[id];
