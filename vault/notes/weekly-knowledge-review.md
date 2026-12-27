@@ -5,7 +5,7 @@ type: fleeting
 tags: ["ritual", "review"]
 pinned: false
 createdAt: "2026-12-06T12:06:00.000Z"
-updatedAt: "2026-12-06T12:06:00.000Z"
+updatedAt: "2026-12-27T07:17:24.625Z"
 ---
 
 # Weekly Knowledge Review

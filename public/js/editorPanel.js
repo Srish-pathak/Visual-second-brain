@@ -32,15 +32,41 @@ export class EditorPanel {
     this.backlinksList = document.getElementById('backlinksList');
     this.mentionsCount = document.getElementById('mentionsCount');
     this.mentionsList = document.getElementById('mentionsList');
+    this.connectionsShell = document.getElementById('connectionsShell');
+    this.connectionsSummary = document.getElementById('connectionsSummary');
+    this.toggleConnectionsBtn = document.getElementById('toggleConnectionsBtn');
+
+    if (window.innerHeight < 760 && this.connectionsShell) {
+      this.connectionsShell.classList.add('collapsed');
+    }
 
     this.autoIndex = 0;
     this.autoOptions = [];
     this.bindEvents();
   }
 
+  setMode(mode) {
+    document.querySelectorAll('.mode-tab').forEach((b) => {
+      b.classList.toggle('active', b.dataset.mode === mode);
+    });
+    this.bodyWrap.classList.remove('mode-write', 'mode-preview', 'mode-split');
+    this.bodyWrap.classList.add(`mode-${mode}`);
+  }
+
   bindEvents() {
+    this.titleBeforeEdit = '';
+    this.titleInput.addEventListener('focus', () => {
+      this.titleBeforeEdit = this.titleInput.value.trim();
+    });
     this.titleInput.addEventListener('input', () => {
       this.store.updateActiveNoteLocal({ title: this.titleInput.value });
+    });
+    this.titleInput.addEventListener('change', async () => {
+      const nextTitle = this.titleInput.value.trim();
+      if (this.titleBeforeEdit && nextTitle && this.titleBeforeEdit !== nextTitle) {
+        await this.store.renameActiveNoteWithLinks(this.titleBeforeEdit, nextTitle);
+        this.titleBeforeEdit = nextTitle;
+      }
     });
 
     this.typeSelect.addEventListener('change', () => {
@@ -98,13 +124,21 @@ export class EditorPanel {
 
     document.querySelectorAll('.mode-tab').forEach((btn) => {
       btn.addEventListener('click', () => {
-        document.querySelectorAll('.mode-tab').forEach((b) => b.classList.remove('active'));
-        btn.classList.add('active');
-        const mode = btn.dataset.mode;
-        this.bodyWrap.classList.remove('mode-write', 'mode-preview', 'mode-split');
-        this.bodyWrap.classList.add(`mode-${mode}`);
+        this.setMode(btn.dataset.mode);
       });
     });
+
+    this.previewPane.addEventListener('dblclick', (e) => {
+      if (e.target.closest('button, a, input, label')) return;
+      this.setMode('write');
+      this.markdownInput.focus();
+    });
+
+    if (this.toggleConnectionsBtn && this.connectionsShell) {
+      this.toggleConnectionsBtn.addEventListener('click', () => {
+        this.connectionsShell.classList.toggle('collapsed');
+      });
+    }
 
     this.markdownInput.addEventListener('input', () => {
       this.store.updateActiveNoteLocal({ content: this.markdownInput.value });
@@ -400,6 +434,10 @@ export class EditorPanel {
     this.outgoingCount.textContent = outgoing.length;
     this.backlinksCount.textContent = backlinks.length;
     this.mentionsCount.textContent = mentions.length;
+    if (this.connectionsSummary) {
+      const mText = mentions.length ? ` · ${mentions.length} mentions` : '';
+      this.connectionsSummary.textContent = `${outgoing.length} out · ${backlinks.length} backlinks${mText}`;
+    }
 
     // Outgoing
     this.outgoingList.innerHTML = outgoing.length === 0 ? '<div class="conn-snippet">No outgoing [[links]] yet.</div>' : '';

@@ -202,3 +202,54 @@ export function scheduleFlashcard(prevState, rating, nowMs = Date.now()) {
     lastRating: rating,
   };
 }
+
+/**
+ * Extract all Markdown checklist tasks across all vault notes.
+ */
+export function extractAllTasks(notes) {
+  const tasks = [];
+  for (const note of notes) {
+    const lines = String(note.content || '').replace(/\r\n/g, '\n').split('\n');
+    lines.forEach((line, lineIdx) => {
+      const m = line.match(/^\s*-\s+\[([ xX])\]\s+(.+)$/);
+      if (!m) return;
+      const done = m[1].toLowerCase() === 'x';
+      const cleanText = m[2]
+        .replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, target, alias) => alias || target)
+        .trim();
+      tasks.push({
+        taskId: `${note.id}::${lineIdx}`,
+        noteId: note.id,
+        noteTitle: note.title,
+        lineIdx,
+        done,
+        text: cleanText,
+      });
+    });
+  }
+  return tasks;
+}
+
+/**
+ * Find notes with zero incoming or outgoing graph connections.
+ */
+export function findOrphanNotes(notes, existingEdges = []) {
+  const connected = new Set();
+  for (const e of existingEdges) {
+    connected.add(e.from);
+    connected.add(e.to);
+  }
+  return notes.filter((n) => !connected.has(n.id));
+}
+
+/**
+ * Rewrite [[Old Title]] or [[Old Title|Alias]] references in content when a note is renamed.
+ */
+export function rewriteWikiLinksOnRename(content, oldTitle, newTitle) {
+  if (!oldTitle || !newTitle || oldTitle.trim().toLowerCase() === newTitle.trim().toLowerCase()) {
+    return content;
+  }
+  const escaped = oldTitle.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const regex = new RegExp(`\\[\\[${escaped}(\\|[^\\]\\n]+)?\\]\\]`, 'gi');
+  return String(content || '').replace(regex, (_, aliasPart = '') => `[[${newTitle.trim()}${aliasPart}]]`);
+}

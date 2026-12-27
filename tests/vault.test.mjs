@@ -16,6 +16,9 @@ import {
   findSerendipityPairs,
   extractFlashcards,
   scheduleFlashcard,
+  extractAllTasks,
+  findOrphanNotes,
+  rewriteWikiLinksOnRename,
 } from '../public/js/insights.js';
 
 async function invokeHandler(handler, method, url, body = null) {
@@ -223,4 +226,38 @@ test('extractFlashcards extracts Q/A, cloze, and section cards and scheduleFlash
   const reset = scheduleFlashcard(s2, 'again', now);
   assert.equal(reset.reps, 0);
   assert.equal(reset.intervalDays, 0);
+});
+
+test('extractAllTasks, findOrphanNotes, and rewriteWikiLinksOnRename work accurately', () => {
+  const notes = [
+    {
+      id: 'n1',
+      title: 'Project Plan',
+      content: '- [ ] Ship [[Core Idea]]\n- [x] Draft outline\nSee [[Core Idea|core]]',
+    },
+    {
+      id: 'n2',
+      title: 'Core Idea',
+      content: 'Main concept',
+    },
+    {
+      id: 'n3',
+      title: 'Lonely Spark',
+      content: 'No links here',
+    },
+  ];
+
+  const tasks = extractAllTasks(notes);
+  assert.equal(tasks.length, 2);
+  assert.equal(tasks[0].done, false);
+  assert.equal(tasks[0].text, 'Ship Core Idea');
+  assert.equal(tasks[1].done, true);
+
+  const orphans = findOrphanNotes(notes, [{ from: 'n1', to: 'n2' }]);
+  assert.equal(orphans.length, 1);
+  assert.equal(orphans[0].id, 'n3');
+
+  const rewritten = rewriteWikiLinksOnRename(notes[0].content, 'Core Idea', 'Atomic Idea');
+  assert.match(rewritten, /\[\[Atomic Idea\]\]/);
+  assert.match(rewritten, /\[\[Atomic Idea\|core\]\]/);
 });

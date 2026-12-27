@@ -41,7 +41,7 @@ async function readJsonBody(req) {
 }
 
 export function createRequestHandler({
-  vaultDir = path.join(__dirname, 'vault'),
+  vaultDir = process.env.VAULT_DIR || path.join(__dirname, 'vault'),
   publicDir = path.join(__dirname, 'public'),
 } = {}) {
   const store = new VaultStore(vaultDir);
@@ -173,7 +173,7 @@ export function createAppServer(options = {}) {
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
 if (isMain) {
   const port = Number(process.env.PORT || 4173);
-  const host = process.env.HOST || '127.0.0.1';
+  const host = process.env.HOST || (process.env.PORT ? '0.0.0.0' : '127.0.0.1');
   const server = createAppServer();
   server.listen(port, host, () => {
     console.log(`Synapse Visual Second Brain running at http://${host}:${port}`);

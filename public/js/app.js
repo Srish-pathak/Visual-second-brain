@@ -1,4 +1,5 @@
 import { BrainStore, TYPE_META, getAllTags } from './store.js';
+import { extractAllTasks } from './insights.js';
 import { SpatialCanvasView } from './canvasView.js';
 import { KnowledgeGraphView } from './graphView.js';
 import { ConstellationView } from './constellationView.js';
@@ -144,8 +145,18 @@ const cmdPalette = new CommandPalette(store, {
   exportVault,
   triggerImport,
   createFromTemplate,
+  openGuide,
   openSanctuary: (tab) => sanctuary.open(tab),
 });
+
+const guideBackdrop = document.getElementById('guideBackdrop');
+function openGuide() {
+  guideBackdrop.classList.remove('hidden');
+}
+function closeGuide() {
+  guideBackdrop.classList.add('hidden');
+  localStorage.setItem('synapse_onboarded', '1');
+}
 
 function renderSidebar() {
   const { graphEdges } = store.getConnectionsIndex();
@@ -159,6 +170,12 @@ function renderSidebar() {
   document.getElementById('statNotes').textContent = store.notes.length;
   document.getElementById('statLinks').textContent = graphEdges.length;
   document.getElementById('statTags').textContent = tagCounts.size;
+
+  const openTasksBtn = document.getElementById('openTasksBtn');
+  if (openTasksBtn) {
+    const openTasks = extractAllTasks(store.notes).filter((t) => !t.done).length;
+    openTasksBtn.textContent = `${openTasks} ${openTasks === 1 ? 'task' : 'tasks'}`;
+  }
 
   const vaultTag = document.getElementById('vaultModeTag');
   if (vaultTag) {
@@ -249,8 +266,10 @@ sidebarSearch.addEventListener('input', () => {
   store.setFilters({ query: sidebarSearch.value });
 });
 
-document.getElementById('newNoteBtn').addEventListener('click', () => {
-  store.createNote({ title: 'New Note', type: 'concept' });
+document.getElementById('newNoteBtn').addEventListener('click', async () => {
+  await store.createNote({ title: 'New Note', type: 'concept' });
+  editorPanel.setMode('write');
+  editorPanel.titleInput.select();
 });
 
 document.getElementById('dailyNoteBtn').addEventListener('click', openDailyNote);
@@ -261,20 +280,48 @@ importFileInput.addEventListener('change', async () => {
   importFileInput.value = '';
 });
 document.getElementById('exportBtn').addEventListener('click', exportVault);
+document.getElementById('guideBtn').addEventListener('click', openGuide);
+const openTasksBtn = document.getElementById('openTasksBtn');
+if (openTasksBtn) {
+  openTasksBtn.addEventListener('click', () => sanctuary.open('tasks'));
+}
+document.getElementById('closeGuideBtn').addEventListener('click', closeGuide);
+document.getElementById('startExploringBtn').addEventListener('click', closeGuide);
+guideBackdrop.addEventListener('click', (e) => {
+  if (e.target === guideBackdrop) closeGuide();
+});
+
+const toggleTagsBtn = document.getElementById('toggleTagsBtn');
+const tagsToggleLabel = document.getElementById('tagsToggleLabel');
+if (toggleTagsBtn) {
+  toggleTagsBtn.addEventListener('click', () => {
+    const expanded = toggleTagsBtn.getAttribute('aria-expanded') === 'true';
+    toggleTagsBtn.setAttribute('aria-expanded', String(!expanded));
+    tagCloudEl.classList.toggle('hidden', expanded);
+    tagsToggleLabel.textContent = expanded ? 'Show' : 'Hide';
+  });
+}
 
 // Global keyboard shortcuts
-window.addEventListener('keydown', (e) => {
+window.addEventListener('keydown', async (e) => {
+  if (e.key === 'Escape' && !guideBackdrop.classList.contains('hidden')) {
+    closeGuide();
+    return;
+  }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
     e.preventDefault();
     cmdPalette.open();
   } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'n') {
     e.preventDefault();
-    store.createNote({ title: 'New Note', type: 'concept' });
+    await store.createNote({ title: 'New Note', type: 'concept' });
+    editorPanel.setMode('write');
+    editorPanel.titleInput.select();
   } else if (e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA' && e.target.tagName !== 'SELECT') {
     if (e.key === '1') store.setViewMode('canvas');
     if (e.key === '2') store.setViewMode('graph');
     if (e.key === '3') store.setViewMode('split');
     if (e.key === '4') store.setViewMode('constellation');
+    if (e.key === '?') openGuide();
     if (e.key.toLowerCase() === 's') sanctuary.open('focus');
     if (e.key.toLowerCase() === 'b') sidebar.classList.toggle('collapsed');
   }
@@ -294,6 +341,9 @@ if (savedTheme === 'light' || savedTheme === 'dark') {
 }
 if (window.innerWidth < 1024) {
   sidebar.classList.add('collapsed');
+}
+if (!localStorage.getItem('synapse_onboarded')) {
+  openGuide();
 }
 
 store.load();

@@ -67,6 +67,7 @@ export class CommandPalette {
       { label: 'View: 3D Neural Constellation', sub: 'Command', run: () => this.store.setViewMode('constellation') },
       { label: 'Sanctuary: Open Focus Timer & Soundscape', sub: 'Command', run: () => this.handlers.openSanctuary('focus') },
       { label: 'Sanctuary: Practice Active Recall Flashcards', sub: 'Command', run: () => this.handlers.openSanctuary('recall') },
+      { label: 'Vault: Open Global Tasks & Knowledge Health', sub: 'Command', run: () => this.handlers.openSanctuary('tasks') },
       { label: 'Canvas: Zoom to Fit', sub: 'Command', run: () => this.handlers.zoomToFit() },
       { label: 'Canvas: Auto-Layout Clusters', sub: 'Command', run: () => this.handlers.autoLayout() },
       { label: 'Note: Open Today Daily Note', sub: 'Command', run: () => this.handlers.openDailyNote() },
@@ -74,6 +75,7 @@ export class CommandPalette {
       { label: 'Template: New Project Brief', sub: 'Template', run: () => this.handlers.createFromTemplate('project') },
       { label: 'Template: New Evergreen Concept', sub: 'Template', run: () => this.handlers.createFromTemplate('concept') },
       { label: 'Theme: Toggle Dark / Light', sub: 'Command', run: () => this.handlers.toggleTheme() },
+      { label: 'Help: Open Quick-Start Guide', sub: 'Guide', run: () => this.handlers.openGuide() },
       { label: 'Vault: Import Markdown / JSON', sub: 'Command', run: () => this.handlers.triggerImport() },
       { label: 'Vault: Export JSON Bundle', sub: 'Command', run: () => this.handlers.exportVault() },
     ];

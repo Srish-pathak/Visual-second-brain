@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: synapse-visual-second-brain
+    runtime: node
+    plan: free
+    buildCommand: npm run check
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: HOST
+        value: 0.0.0.0

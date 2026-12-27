@@ -1,3 +1,5 @@
+import { rewriteWikiLinksOnRename } from './insights.js';
+
 export const TYPE_META = {
   concept: { label: 'Concept', color: '#7c8cff' },
   project: { label: 'Project', color: '#34d399' },
@@ -376,6 +378,44 @@ export class BrainStore extends EventTarget {
       this.persistFallback();
       this.emit('saveState', { status: 'Saved locally' });
     }
+  }
+
+  async renameActiveNoteWithLinks(oldTitle, newTitle) {
+    const active = this.getActiveNote();
+    if (!active || !oldTitle || !newTitle || oldTitle.trim().toLowerCase() === newTitle.trim().toLowerCase()) {
+      return 0;
+    }
+    let updatedCount = 0;
+    for (const note of this.notes) {
+      if (note.id === active.id) continue;
+      const rewritten = rewriteWikiLinksOnRename(note.content, oldTitle, newTitle);
+      if (rewritten !== note.content) {
+        note.content = rewritten;
+        note.links = extractWikiLinks(rewritten);
+        note.updatedAt = new Date().toISOString();
+        updatedCount += 1;
+        await this.saveNoteToServer(note);
+      }
+    }
+    if (updatedCount > 0) {
+      this.persistFallback();
+      this.emit('notesChanged');
+    }
+    return updatedCount;
+  }
+
+  async toggleTaskInNote(noteId, lineIdx) {
+    const note = this.getNoteById(noteId);
+    if (!note) return;
+    const lines = String(note.content || '').replace(/\r\n/g, '\n').split('\n');
+    if (lines[lineIdx] === undefined) return;
+    lines[lineIdx] = lines[lineIdx].replace(/^(\s*-\s+\[)([ xX])(\])/, (_, pre, state, post) => {
+      return `${pre}${state.toLowerCase() === 'x' ? ' ' : 'x'}${post}`;
+    });
+    note.content = lines.join('\n');
+    note.updatedAt = new Date().toISOString();
+    await this.saveNoteToServer(note);
+    this.emit('notesChanged');
   }
 
   async deleteNote(id) {

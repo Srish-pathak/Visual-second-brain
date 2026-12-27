@@ -1,4 +1,9 @@
-import { extractFlashcards, scheduleFlashcard } from './insights.js';
+import {
+  extractFlashcards,
+  scheduleFlashcard,
+  extractAllTasks,
+  findOrphanNotes,
+} from './insights.js';
 
 const SRS_STORAGE_KEY = 'synapse_srs_v1';
 const FOCUS_COUNT_KEY = 'synapse_focus_sessions';
@@ -185,6 +190,11 @@ export class FocusSanctuary {
     this.ratingRow = document.getElementById('recallRatingRow');
     this.openSourceBtn = document.getElementById('recallOpenNoteBtn');
 
+    this.tasksSummaryEl = document.getElementById('globalTasksSummary');
+    this.tasksListEl = document.getElementById('globalTasksList');
+    this.orphanCountEl = document.getElementById('orphanNotesCount');
+    this.orphanListEl = document.getElementById('orphanNotesList');
+
     this.durationSec = 25 * 60;
     this.remainingSec = this.durationSec;
     this.timerId = null;
@@ -278,7 +288,10 @@ export class FocusSanctuary {
 
     this.store.addEventListener('selection', () => this.updateAnchor());
     this.store.addEventListener('notesChanged', () => {
-      if (!this.backdrop.classList.contains('hidden')) this.loadNextCard();
+      if (!this.backdrop.classList.contains('hidden')) {
+        this.loadNextCard();
+        this.renderTasksAndHealth();
+      }
     });
   }
 
@@ -287,6 +300,7 @@ export class FocusSanctuary {
     this.switchTab(tab);
     this.updateAnchor();
     this.loadNextCard();
+    this.renderTasksAndHealth();
   }
 
   close() {
@@ -299,7 +313,75 @@ export class FocusSanctuary {
     });
     document.getElementById('sanctuaryFocusPane').classList.toggle('hidden', tab !== 'focus');
     document.getElementById('sanctuaryRecallPane').classList.toggle('hidden', tab !== 'recall');
+    document.getElementById('sanctuaryTasksPane').classList.toggle('hidden', tab !== 'tasks');
     if (tab === 'recall') this.loadNextCard();
+    if (tab === 'tasks') this.renderTasksAndHealth();
+  }
+
+  renderTasksAndHealth() {
+    if (!this.tasksListEl || !this.orphanListEl) return;
+    const tasks = extractAllTasks(this.store.notes);
+    const openCount = tasks.filter((t) => !t.done).length;
+    this.tasksSummaryEl.textContent = `${openCount} open · ${tasks.length} total`;
+
+    this.tasksListEl.innerHTML =
+      tasks.length === 0
+        ? '<div class="conn-snippet">No "- [ ]" action items found across your notes.</div>'
+        : '';
+
+    for (const task of tasks) {
+      const row = document.createElement('div');
+      row.className = `health-task-item${task.done ? ' done' : ''}`;
+
+      const label = document.createElement('label');
+      label.className = 'health-task-label';
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = task.done;
+      cb.addEventListener('change', async () => {
+        await this.store.toggleTaskInNote(task.noteId, task.lineIdx);
+      });
+      const textSpan = document.createElement('span');
+      textSpan.textContent = task.text;
+      label.append(cb, textSpan);
+
+      const jumpBtn = document.createElement('button');
+      jumpBtn.className = 'conn-action-btn';
+      jumpBtn.textContent = task.noteTitle;
+      jumpBtn.addEventListener('click', () => {
+        this.store.setActiveNote(task.noteId);
+        if (this.onOpenNote) this.onOpenNote(task.noteId);
+        this.close();
+      });
+
+      row.append(label, jumpBtn);
+      this.tasksListEl.appendChild(row);
+    }
+
+    const { graphEdges } = this.store.getConnectionsIndex();
+    const orphans = findOrphanNotes(this.store.notes, graphEdges);
+    this.orphanCountEl.textContent = orphans.length;
+    this.orphanListEl.innerHTML =
+      orphans.length === 0
+        ? '<div class="conn-snippet">Every note is connected! Zero orphan notes.</div>'
+        : '';
+
+    for (const note of orphans) {
+      const row = document.createElement('div');
+      row.className = 'conn-item';
+      const titleSpan = document.createElement('span');
+      titleSpan.textContent = note.title;
+      const openBtn = document.createElement('button');
+      openBtn.className = 'conn-action-btn';
+      openBtn.textContent = 'Connect';
+      openBtn.addEventListener('click', () => {
+        this.store.setActiveNote(note.id);
+        if (this.onOpenNote) this.onOpenNote(note.id);
+        this.close();
+      });
+      row.append(titleSpan, openBtn);
+      this.orphanListEl.appendChild(row);
+    }
   }
 
   updateAnchor() {

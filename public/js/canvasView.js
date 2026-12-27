@@ -1,7 +1,7 @@
 import { TYPE_META, getAllTags } from './store.js';
 
-const CARD_WIDTH = 238;
-const CARD_HEIGHT_EST = 132;
+const CARD_WIDTH = 256;
+const CARD_HEIGHT_EST = 140;
 const SVG_OFFSET = 5000;
 
 export class SpatialCanvasView {
@@ -18,6 +18,7 @@ export class SpatialCanvasView {
     this.panX = 40;
     this.panY = 40;
     this.zoom = 1;
+    this.snapToGrid = false;
     this.connectMode = false;
     this.connectSourceId = null;
     this.draftLine = null;
@@ -136,6 +137,23 @@ export class SpatialCanvasView {
 
     document.getElementById('canvasFitBtn').addEventListener('click', () => this.zoomToFit());
     document.getElementById('canvasAutoLayoutBtn').addEventListener('click', () => this.autoLayout());
+    document.getElementById('canvasZoomOutBtn').addEventListener('click', () => this.zoomBy(0.85));
+    document.getElementById('canvasZoomInBtn').addEventListener('click', () => this.zoomBy(1.18));
+    this.zoomLabel.addEventListener('click', () => this.resetZoom());
+
+    const snapBtn = document.getElementById('canvasSnapBtn');
+    if (snapBtn) {
+      snapBtn.addEventListener('click', () => {
+        this.snapToGrid = !this.snapToGrid;
+        snapBtn.classList.toggle('active', this.snapToGrid);
+      });
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && (this.connectMode || this.connectSourceId)) {
+        this.cancelConnect();
+      }
+    });
 
     this.store.addEventListener('loaded', () => {
       this.render();
@@ -161,6 +179,23 @@ export class SpatialCanvasView {
     const gridPx = Math.max(10, 24 * this.zoom);
     this.viewport.style.backgroundSize = `${gridPx}px ${gridPx}px`;
     this.zoomLabel.textContent = `${Math.round(this.zoom * 100)}%`;
+  }
+
+  zoomBy(factor) {
+    const rect = this.viewport.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const cx = rect.width / 2;
+    const cy = rect.height / 2;
+    const nextZoom = Math.min(2.2, Math.max(0.28, this.zoom * factor));
+    const ratio = nextZoom / this.zoom;
+    this.panX = cx - (cx - this.panX) * ratio;
+    this.panY = cy - (cy - this.panY) * ratio;
+    this.zoom = nextZoom;
+    this.applyTransform();
+  }
+
+  resetZoom() {
+    this.zoomBy(1 / this.zoom);
   }
 
   focusNote(id) {
@@ -438,8 +473,17 @@ export class SpatialCanvasView {
           const dx = (ev.clientX - startX) / this.zoom;
           const dy = (ev.clientY - startY) / this.zoom;
           if (Math.abs(dx) > 2 || Math.abs(dy) > 2) moved = true;
-          pos.x = Math.round(origX + dx);
-          pos.y = Math.round(origY + dy);
+          let nx = origX + dx;
+          let ny = origY + dy;
+          if (this.snapToGrid) {
+            nx = Math.round(nx / 24) * 24;
+            ny = Math.round(ny / 24) * 24;
+          } else {
+            nx = Math.round(nx);
+            ny = Math.round(ny);
+          }
+          pos.x = nx;
+          pos.y = ny;
           card.style.left = `${pos.x}px`;
           card.style.top = `${pos.y}px`;
           this.renderEdges();

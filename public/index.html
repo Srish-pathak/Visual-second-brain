@@ -100,6 +100,13 @@
             <line x1="12" y1="15" x2="12" y2="3" />
           </svg>
         </button>
+        <button id="guideBtn" class="icon-btn" title="Quick-Start Guide (?)">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+            <line x1="12" y1="17" x2="12.01" y2="17" />
+          </svg>
+        </button>
       </div>
     </header>
 
@@ -128,14 +135,20 @@
         </div>
 
         <div class="sidebar-section tags-section">
-          <div class="section-heading">Tags</div>
-          <div id="tagCloud" class="tag-cloud"></div>
+          <button id="toggleTagsBtn" class="section-heading section-toggle" type="button" aria-expanded="false">
+            <span>Tags</span>
+            <span id="tagsToggleLabel" class="muted-count">Show</span>
+          </button>
+          <div id="tagCloud" class="tag-cloud hidden"></div>
         </div>
 
         <div class="sidebar-list-wrap">
           <div class="section-heading">
             <span>Vault Notes</span>
-            <span id="visibleCount" class="muted-count">0</span>
+            <div style="display:flex;align-items:center;gap:6px">
+              <button id="openTasksBtn" class="conn-action-btn" title="Open Global Tasks & Orphan Notes">0 tasks</button>
+              <span id="visibleCount" class="muted-count">0</span>
+            </div>
           </div>
           <ul id="noteList" class="note-list"></ul>
         </div>
@@ -157,10 +170,13 @@
             <button id="canvasAddNoteBtn" class="tool-btn" title="Drop Note on Canvas">+ Card</button>
             <button id="canvasAddFrameBtn" class="tool-btn" title="Add Spatial Cluster Frame">+ Frame</button>
             <button id="canvasConnectBtn" class="tool-btn" title="Draw Connection Between Cards">Connect</button>
+            <button id="canvasSnapBtn" class="tool-btn" title="Snap Cards to 24px Grid">Grid</button>
             <span class="toolbar-sep"></span>
             <button id="canvasAutoLayoutBtn" class="tool-btn" title="Auto-Arrange Cards by Cluster">Auto-Layout</button>
             <button id="canvasFitBtn" class="tool-btn" title="Zoom to Fit All Cards">Fit</button>
-            <span id="canvasZoomLabel" class="zoom-label">100%</span>
+            <button id="canvasZoomOutBtn" class="tool-btn" title="Zoom Out">-</button>
+            <span id="canvasZoomLabel" class="zoom-label" title="Click to reset zoom to 100%" style="cursor:pointer">100%</span>
+            <button id="canvasZoomInBtn" class="tool-btn" title="Zoom In">+</button>
           </div>
 
           <div class="canvas-hint">
@@ -263,43 +279,49 @@
 
             <div class="editor-mode-bar">
               <div class="mode-tabs">
-                <button class="mode-tab active" data-mode="split">Split</button>
-                <button class="mode-tab" data-mode="write">Write</button>
-                <button class="mode-tab" data-mode="preview">Preview</button>
+                <button class="mode-tab active" data-mode="preview">Read</button>
+                <button class="mode-tab" data-mode="write">Edit</button>
+                <button class="mode-tab" data-mode="split">Split</button>
               </div>
               <span id="saveStatus" class="save-status">Saved</span>
             </div>
           </div>
 
-          <div class="editor-body-wrap" id="editorBodyWrap">
+          <div class="editor-body-wrap mode-preview" id="editorBodyWrap">
             <div class="editor-write-pane">
               <textarea id="noteMarkdownInput" class="note-markdown-input" placeholder="Write Markdown here... Use [[Note Title]] to link thoughts and #tags to organize."></textarea>
               <div id="wikilinkAutocomplete" class="wikilink-autocomplete hidden"></div>
             </div>
-            <div id="notePreviewPane" class="note-preview-pane"></div>
+            <div id="notePreviewPane" class="note-preview-pane" title="Double-click to edit"></div>
           </div>
 
-          <div class="connections-drawer">
-            <div class="connections-group">
-              <div class="connections-heading">
-                <span>Outgoing Links</span>
-                <span id="outgoingCount" class="badge-count">0</span>
+          <div class="connections-shell" id="connectionsShell">
+            <button id="toggleConnectionsBtn" class="connections-toggle" type="button">
+              <span>Connections</span>
+              <span id="connectionsSummary" class="muted-count">0 out · 0 backlinks</span>
+            </button>
+            <div class="connections-drawer" id="connectionsDrawer">
+              <div class="connections-group">
+                <div class="connections-heading">
+                  <span>Outgoing Links</span>
+                  <span id="outgoingCount" class="badge-count">0</span>
+                </div>
+                <div id="outgoingLinksList" class="connections-list"></div>
               </div>
-              <div id="outgoingLinksList" class="connections-list"></div>
-            </div>
-            <div class="connections-group">
-              <div class="connections-heading">
-                <span>Backlinks</span>
-                <span id="backlinksCount" class="badge-count">0</span>
+              <div class="connections-group">
+                <div class="connections-heading">
+                  <span>Backlinks</span>
+                  <span id="backlinksCount" class="badge-count">0</span>
+                </div>
+                <div id="backlinksList" class="connections-list"></div>
               </div>
-              <div id="backlinksList" class="connections-list"></div>
-            </div>
-            <div class="connections-group">
-              <div class="connections-heading">
-                <span>Unlinked Mentions</span>
-                <span id="mentionsCount" class="badge-count">0</span>
+              <div class="connections-group">
+                <div class="connections-heading">
+                  <span>Unlinked Mentions</span>
+                  <span id="mentionsCount" class="badge-count">0</span>
+                </div>
+                <div id="mentionsList" class="connections-list"></div>
               </div>
-              <div id="mentionsList" class="connections-list"></div>
             </div>
           </div>
         </div>
@@ -327,7 +349,8 @@
       <div class="sanctuary-top">
         <div class="sanctuary-tabs">
           <button class="sanctuary-tab active" data-tab="focus">Focus Sanctuary</button>
-          <button class="sanctuary-tab" data-tab="recall">Active Recall Deck</button>
+          <button class="sanctuary-tab" data-tab="recall">Active Recall</button>
+          <button class="sanctuary-tab" data-tab="tasks">Tasks &amp; Health</button>
         </div>
         <button id="closeSanctuaryBtn" class="icon-btn" title="Close">&times;</button>
       </div>
@@ -395,6 +418,68 @@
             <button class="btn srs-rate-btn rate-easy" data-rating="easy">Easy</button>
           </div>
         </div>
+      </div>
+
+      <div id="sanctuaryTasksPane" class="sanctuary-pane hidden">
+        <div class="tasks-health-grid">
+          <div class="health-section">
+            <div class="section-heading">
+              <span>Vault Action Items</span>
+              <span id="globalTasksSummary" class="muted-count">0 open</span>
+            </div>
+            <div id="globalTasksList" class="health-list"></div>
+          </div>
+          <div class="health-section">
+            <div class="section-heading">
+              <span>Orphan Notes (0 Links)</span>
+              <span id="orphanNotesCount" class="badge-count">0</span>
+            </div>
+            <div id="orphanNotesList" class="health-list"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick-Start Onboarding Guide Modal -->
+  <div id="guideBackdrop" class="modal-backdrop hidden">
+    <div class="guide-modal" role="dialog" aria-modal="true" aria-label="Synapse Quick-Start Guide">
+      <div class="guide-header">
+        <div>
+          <div class="guide-eyebrow">Welcome to Synapse</div>
+          <h2>Your Visual Second Brain</h2>
+        </div>
+        <button id="closeGuideBtn" class="icon-btn" title="Close">&times;</button>
+      </div>
+      <div class="guide-grid">
+        <div class="guide-card">
+          <span class="guide-step">1</span>
+          <h3>Spatial Canvas &amp; Frames</h3>
+          <p>Drag cards freely, group topics inside <strong>Cluster Frames</strong>, or double-click empty canvas space to drop a thought.</p>
+        </div>
+        <div class="guide-card">
+          <span class="guide-step">2</span>
+          <h3>Bi-Directional WikiLinks</h3>
+          <p>Type <code>[[</code> in Edit mode to link notes. Synapse tracks <strong>Outgoing Links</strong>, <strong>Backlinks</strong>, and <strong>Unlinked Mentions</strong> automatically.</p>
+        </div>
+        <div class="guide-card">
+          <span class="guide-step">3</span>
+          <h3>4 Visual Perspectives</h3>
+          <p>Switch instantly with keys <code>1</code>–<code>4</code>: <strong>Canvas</strong>, <strong>Graph</strong>, <strong>Split</strong>, and <strong>3D Constellation</strong> with Serendipity Radar.</p>
+        </div>
+        <div class="guide-card">
+          <span class="guide-step">4</span>
+          <h3>Focus Sanctuary &amp; Recall</h3>
+          <p>Press <code>S</code> for the focus timer, ambient soundscapes, and auto-generated flashcards from <code>Q:/A:</code>, <code>==cloze==</code>, and <code>## Headings</code>.</p>
+        </div>
+      </div>
+      <div class="guide-footer">
+        <div class="guide-shortcuts">
+          <span><kbd>Ctrl+K</kbd> Jump / Templates</span>
+          <span><kbd>Ctrl+N</kbd> New Note</span>
+          <span><kbd>B</kbd> Toggle Sidebar</span>
+        </div>
+        <button id="startExploringBtn" class="btn btn-primary">Start Exploring</button>
       </div>
     </div>
   </div>
