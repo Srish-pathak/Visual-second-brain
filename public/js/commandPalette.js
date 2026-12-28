@@ -61,15 +61,15 @@ export class CommandPalette {
 
   buildCommands() {
     return [
-      { label: 'View: Spatial Canvas', sub: 'Command', run: () => this.store.setViewMode('canvas') },
-      { label: 'View: Knowledge Graph', sub: 'Command', run: () => this.store.setViewMode('graph') },
-      { label: 'View: Split Canvas + Graph', sub: 'Command', run: () => this.store.setViewMode('split') },
-      { label: 'View: 3D Neural Constellation', sub: 'Command', run: () => this.store.setViewMode('constellation') },
-      { label: 'Sanctuary: Open Focus Timer & Soundscape', sub: 'Command', run: () => this.handlers.openSanctuary('focus') },
-      { label: 'Sanctuary: Practice Active Recall Flashcards', sub: 'Command', run: () => this.handlers.openSanctuary('recall') },
-      { label: 'Vault: Open Global Tasks & Knowledge Health', sub: 'Command', run: () => this.handlers.openSanctuary('tasks') },
-      { label: 'Canvas: Zoom to Fit', sub: 'Command', run: () => this.handlers.zoomToFit() },
-      { label: 'Canvas: Auto-Layout Clusters', sub: 'Command', run: () => this.handlers.autoLayout() },
+      { label: 'View: Visual Board', sub: 'Command', run: () => this.store.setViewMode('canvas') },
+      { label: 'View: Link Graph', sub: 'Command', run: () => this.store.setViewMode('graph') },
+      { label: 'View: Split Board + Graph', sub: 'Command', run: () => this.store.setViewMode('split') },
+      { label: 'View: 3D Mind Map', sub: 'Command', run: () => this.store.setViewMode('constellation') },
+      { label: 'Focus: Open Timer & Ambient Sound', sub: 'Command', run: () => this.handlers.openSanctuary('focus') },
+      { label: 'Focus: Practice Flashcards', sub: 'Command', run: () => this.handlers.openSanctuary('recall') },
+      { label: 'Notes: Open All Tasks & Unlinked Notes', sub: 'Command', run: () => this.handlers.openSanctuary('tasks') },
+      { label: 'Board: Fit All Notes', sub: 'Command', run: () => this.handlers.zoomToFit() },
+      { label: 'Board: Tidy Layout', sub: 'Command', run: () => this.handlers.autoLayout() },
       { label: 'Note: Open Today Daily Note', sub: 'Command', run: () => this.handlers.openDailyNote() },
       { label: 'Template: New Book / Source Note', sub: 'Template', run: () => this.handlers.createFromTemplate('source') },
       { label: 'Template: New Project Brief', sub: 'Template', run: () => this.handlers.createFromTemplate('project') },
@@ -93,7 +93,7 @@ export class CommandPalette {
           .slice(0, 10)
           .map((n) => ({
             label: n.title,
-            sub: n.type.toUpperCase(),
+            sub: (n.type === 'moc' ? 'TOPIC HUB' : n.type === 'concept' ? 'IDEA' : n.type === 'source' ? 'BOOK / LINK' : n.type === 'fleeting' ? 'QUICK NOTE' : 'PROJECT'),
             run: () => {
               this.store.setActiveNote(n.id);
               this.handlers.locateNote(n.id);

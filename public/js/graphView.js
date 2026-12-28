@@ -201,7 +201,7 @@ export class KnowledgeGraphView {
         color: meta.color,
         typeLabel: meta.label,
         degree,
-        radius: 7 + Math.min(11, degree * 2.1),
+        radius: 10 + Math.min(10, degree * 1.8),
         x: old ? old.x : Math.cos(angle) * 140,
         y: old ? old.y : Math.sin(angle) * 140,
         vx: old ? old.vx : 0,
@@ -342,11 +342,21 @@ export class KnowledgeGraphView {
       ctx.strokeStyle = isLight ? '#ffffff' : '#0b0e14';
       ctx.stroke();
 
-      if (showLabels && (this.zoom > 0.55 || isActive || n.id === this.hoveredId)) {
-        ctx.font = `${isActive ? '600 ' : ''}11px Inter, sans-serif`;
+      if (showLabels && (this.zoom > 0.5 || isActive || n.id === this.hoveredId)) {
+        ctx.font = `${isActive ? '600 ' : '500 '}12px Inter, sans-serif`;
         ctx.textAlign = 'center';
-        ctx.fillStyle = isLight ? '#18181b' : '#e2e8f0';
-        ctx.fillText(n.title, n.x, n.y + n.radius + 14);
+        const metrics = ctx.measureText(n.title);
+        const padX = 7;
+        const boxW = metrics.width + padX * 2;
+        const boxH = 20;
+        const bx = n.x - boxW / 2;
+        const by = n.y + n.radius + 6;
+        ctx.fillStyle = isLight ? 'rgba(255, 255, 255, 0.88)' : 'rgba(13, 16, 23, 0.84)';
+        ctx.beginPath();
+        ctx.roundRect(bx, by, boxW, boxH, 6);
+        ctx.fill();
+        ctx.fillStyle = isLight ? '#18181b' : '#f1f5f9';
+        ctx.fillText(n.title, n.x, by + 14);
       }
     }
 

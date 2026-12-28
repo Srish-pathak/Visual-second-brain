@@ -43,8 +43,10 @@ export class ConstellationView {
       this.triggerPulse(this.store.activeNoteId);
     });
 
-    document.getElementById('toggleSerendipityBtn').addEventListener('click', () => {
-      this.serendipityCard.classList.toggle('hidden');
+    const toggleBtn = document.getElementById('toggleSerendipityBtn');
+    toggleBtn.addEventListener('click', () => {
+      const hidden = this.serendipityCard.classList.toggle('hidden');
+      toggleBtn.classList.toggle('active', !hidden);
     });
 
     this.canvas.addEventListener('pointerdown', (e) => {
@@ -182,10 +184,14 @@ export class ConstellationView {
   renderSerendipityRadar() {
     const { graphEdges } = this.store.getConnectionsIndex();
     const suggestions = findSerendipityPairs(this.store.notes, graphEdges, 4);
+    const toggleBtn = document.getElementById('toggleSerendipityBtn');
+    if (toggleBtn) {
+      toggleBtn.textContent = suggestions.length > 0 ? `Suggested Links (${suggestions.length})` : 'Suggested Links';
+    }
 
     if (suggestions.length === 0) {
       this.serendipityListEl.innerHTML =
-        '<div class="serendipity-empty">All related concepts are already connected! Add more notes to discover hidden bridges.</div>';
+        '<div class="serendipity-empty">All related ideas are already linked! Add more notes to discover new connections.</div>';
       return;
     }
 
@@ -419,12 +425,19 @@ export class ConstellationView {
         ctx.stroke();
       }
 
-      // Label
-      if (n.scale > 0.65 || isSelected || isHovered || isPreviewed) {
-        ctx.font = `${isSelected ? '600 ' : ''}11.5px Inter, sans-serif`;
+      // Label with readable backdrop pill
+      if (n.scale > 0.62 || isSelected || isHovered || isPreviewed) {
+        ctx.font = `${isSelected ? '600 ' : '500 '}12px Inter, sans-serif`;
         ctx.textAlign = 'center';
-        ctx.fillStyle = isSelected || isHovered ? '#ffffff' : 'rgba(226, 232, 240, 0.85)';
-        ctx.fillText(n.title, n.sx, n.sy + n.r + 15);
+        const w = ctx.measureText(n.title).width + 14;
+        const bx = n.sx - w / 2;
+        const by = n.sy + n.r + 6;
+        ctx.fillStyle = 'rgba(11, 15, 30, 0.8)';
+        ctx.beginPath();
+        ctx.roundRect(bx, by, w, 20, 6);
+        ctx.fill();
+        ctx.fillStyle = isSelected || isHovered ? '#ffffff' : '#e2e8f0';
+        ctx.fillText(n.title, n.sx, by + 14);
       }
     }
   }

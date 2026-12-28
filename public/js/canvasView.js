@@ -263,10 +263,10 @@ export class SpatialCanvasView {
 
     const rect = this.viewport.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
-    const pad = 70;
+    const pad = 44;
     const width = Math.max(200, maxX - minX);
     const height = Math.max(200, maxY - minY);
-    this.zoom = Math.min(1.1, Math.max(0.32, Math.min((rect.width - pad * 2) / width, (rect.height - pad * 2) / height)));
+    this.zoom = Math.min(1.05, Math.max(0.45, Math.min((rect.width - pad * 2) / width, (rect.height - pad * 2) / height)));
     this.panX = (rect.width - width * this.zoom) / 2 - minX * this.zoom;
     this.panY = (rect.height - height * this.zoom) / 2 - minY * this.zoom;
     this.applyTransform();
@@ -426,7 +426,8 @@ export class SpatialCanvasView {
       const typeInfo = TYPE_META[note.type] || TYPE_META.concept;
       const outCount = (outgoingMap.get(note.id) || []).length;
       const inCount = (backlinksMap.get(note.id) || []).length;
-      const tags = getAllTags(note).slice(0, 3);
+      const totalLinks = inCount + outCount;
+      const tags = getAllTags(note).slice(0, 2);
 
       const card = document.createElement('div');
       card.className = 'canvas-card';
@@ -437,14 +438,15 @@ export class SpatialCanvasView {
 
       const excerpt = (note.content || '')
         .replace(/^#+\s+/gm, '')
+        .replace(/==([^=\n]+)==/g, '$1')
         .replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, target, alias) => alias || target)
-        .trim() || 'Empty note...';
+        .trim() || 'Click to write...';
 
       card.innerHTML = `
         <div class="canvas-card-accent" style="background:${typeInfo.color}"></div>
         <div class="canvas-card-head">
           <span class="canvas-card-type">${typeInfo.label}</span>
-          <span class="canvas-card-links">${inCount} in &middot; ${outCount} out</span>
+          <span class="canvas-card-links">${totalLinks > 0 ? `${totalLinks} ${totalLinks === 1 ? 'link' : 'links'}` : ''}</span>
         </div>
         <div class="canvas-card-title"></div>
         <div class="canvas-card-excerpt"></div>

@@ -179,9 +179,9 @@ function renderSidebar() {
 
   const vaultTag = document.getElementById('vaultModeTag');
   if (vaultTag) {
-    vaultTag.textContent = store.isServerConnected ? 'Disk Vault' : 'Local Cache';
+    vaultTag.textContent = store.isServerConnected ? 'Synced' : 'Saved Locally';
     vaultTag.title = store.isServerConnected
-      ? 'Synced directly to vault/notes/*.md on disk'
+      ? 'Synced to server and browser storage'
       : 'Running in offline browser storage mode';
   }
 

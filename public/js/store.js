@@ -1,11 +1,11 @@
 import { rewriteWikiLinksOnRename, mergeVaultStates } from './insights.js';
 
 export const TYPE_META = {
-  concept: { label: 'Concept', color: '#7c8cff' },
+  concept: { label: 'Idea', color: '#7c8cff' },
   project: { label: 'Project', color: '#34d399' },
-  source: { label: 'Source', color: '#f59e0b' },
-  moc: { label: 'MOC', color: '#f472b6' },
-  fleeting: { label: 'Fleeting', color: '#38bdf8' },
+  source: { label: 'Book / Link', color: '#f59e0b' },
+  moc: { label: 'Topic Hub', color: '#f472b6' },
+  fleeting: { label: 'Quick Note', color: '#38bdf8' },
 };
 
 export function extractWikiLinks(content) {
