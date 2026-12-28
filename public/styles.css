@@ -2,49 +2,49 @@
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
 
-  --type-concept: #7c8cff;
-  --type-project: #34d399;
+  --type-concept: #2dd4bf;
+  --type-project: #22c55e;
   --type-source: #f59e0b;
-  --type-moc: #f472b6;
+  --type-moc: #f97316;
   --type-fleeting: #38bdf8;
 }
 
 [data-theme="dark"] {
-  --bg-app: #0d1017;
-  --bg-panel: #131823;
-  --bg-elevated: #1a2130;
-  --bg-hover: #222b3d;
-  --bg-canvas: #0b0e14;
+  --bg-app: #0b1116;
+  --bg-panel: #101820;
+  --bg-elevated: #16222d;
+  --bg-hover: #1d2d3b;
+  --bg-canvas: #080e13;
   --grid-dot: rgba(148, 163, 184, 0.16);
   --border: rgba(148, 163, 184, 0.15);
   --border-strong: rgba(148, 163, 184, 0.3);
-  --text-primary: #eef2ff;
+  --text-primary: #eef6f7;
   --text-secondary: #94a3b8;
   --text-muted: #64748b;
-  --accent: #7c8cff;
-  --accent-soft: rgba(124, 140, 255, 0.16);
+  --accent: #14b8a6;
+  --accent-soft: rgba(20, 184, 166, 0.16);
   --danger: #f87171;
   --card-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
-  --glass: rgba(19, 24, 35, 0.82);
+  --glass: rgba(16, 24, 32, 0.84);
 }
 
 [data-theme="light"] {
-  --bg-app: #f4f2ed;
-  --bg-panel: #faf9f6;
+  --bg-app: #f3f4ef;
+  --bg-panel: #fafaf7;
   --bg-elevated: #ffffff;
-  --bg-hover: #ece9e2;
-  --bg-canvas: #f2efe9;
+  --bg-hover: #e6eae4;
+  --bg-canvas: #eff2ec;
   --grid-dot: rgba(71, 85, 105, 0.18);
   --border: rgba(15, 23, 42, 0.12);
   --border-strong: rgba(15, 23, 42, 0.25);
   --text-primary: #18181b;
   --text-secondary: #52525b;
   --text-muted: #71717a;
-  --accent: #4f46e5;
-  --accent-soft: rgba(79, 70, 229, 0.12);
+  --accent: #0f766e;
+  --accent-soft: rgba(15, 118, 110, 0.12);
   --danger: #dc2626;
   --card-shadow: 0 10px 26px rgba(15, 23, 42, 0.1);
-  --glass: rgba(250, 249, 246, 0.86);
+  --glass: rgba(250, 250, 247, 0.88);
 }
 
 * {
@@ -422,7 +422,7 @@ html, body {
 
 .note-list-item.active {
   background: var(--accent-soft);
-  border-color: rgba(124, 140, 255, 0.35);
+  border-color: rgba(20, 184, 166, 0.38);
 }
 
 .note-item-main {
@@ -554,7 +554,7 @@ html, body {
   position: absolute;
   border-radius: 16px;
   border: 1.5px dashed var(--border-strong);
-  background: rgba(124, 140, 255, 0.04);
+  background: rgba(20, 184, 166, 0.04);
   pointer-events: auto;
 }
 
@@ -1275,8 +1275,8 @@ html, body {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: linear-gradient(135deg, rgba(124, 140, 255, 0.16), rgba(244, 114, 182, 0.14));
-  border-color: rgba(124, 140, 255, 0.35);
+  background: linear-gradient(135deg, rgba(20, 184, 166, 0.18), rgba(245, 158, 11, 0.15));
+  border-color: rgba(20, 184, 166, 0.38);
 }
 
 .sanctuary-pulse-dot {
@@ -1578,7 +1578,7 @@ html, body {
 .rate-again { border-color: rgba(248, 113, 113, 0.45); }
 .rate-hard { border-color: rgba(245, 158, 11, 0.45); }
 .rate-good { border-color: rgba(52, 211, 153, 0.45); }
-.rate-easy { border-color: rgba(124, 140, 255, 0.5); }
+.rate-easy { border-color: rgba(20, 184, 166, 0.5); }
 
 /* Rich preview code blocks, rules, links & armed delete */
 .preview-code {

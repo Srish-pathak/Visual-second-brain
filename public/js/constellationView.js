@@ -306,9 +306,9 @@ export class ConstellationView {
       this.height * 0.5,
       Math.max(this.width, this.height) * 0.75
     );
-    bg.addColorStop(0, '#141b33');
-    bg.addColorStop(0.55, '#0b0f1e');
-    bg.addColorStop(1, '#060810');
+    bg.addColorStop(0, '#0e222e');
+    bg.addColorStop(0.55, '#09131c');
+    bg.addColorStop(1, '#050a0f');
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, this.width, this.height);
 
@@ -354,7 +354,7 @@ export class ConstellationView {
       ctx.beginPath();
       ctx.moveTo(a.sx, a.sy);
       ctx.lineTo(b.sx, b.sy);
-      ctx.strokeStyle = hot ? 'rgba(139, 157, 255, 0.85)' : 'rgba(148, 163, 184, 0.2)';
+      ctx.strokeStyle = hot ? 'rgba(45, 212, 191, 0.85)' : 'rgba(148, 163, 184, 0.2)';
       ctx.lineWidth = hot ? 1.8 : 0.9;
       ctx.stroke();
     }
@@ -420,7 +420,7 @@ export class ConstellationView {
       if (isSelected || isHovered || isPreviewed) {
         ctx.beginPath();
         ctx.arc(n.sx, n.sy, n.r + 4, 0, Math.PI * 2);
-        ctx.strokeStyle = isPreviewed ? '#fbbf24' : '#a5b4fc';
+        ctx.strokeStyle = isPreviewed ? '#fbbf24' : '#5eead4';
         ctx.lineWidth = 1.6;
         ctx.stroke();
       }

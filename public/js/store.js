@@ -1,10 +1,10 @@
 import { rewriteWikiLinksOnRename, mergeVaultStates } from './insights.js';
 
 export const TYPE_META = {
-  concept: { label: 'Idea', color: '#7c8cff' },
-  project: { label: 'Project', color: '#34d399' },
+  concept: { label: 'Idea', color: '#2dd4bf' },
+  project: { label: 'Project', color: '#22c55e' },
   source: { label: 'Book / Link', color: '#f59e0b' },
-  moc: { label: 'Topic Hub', color: '#f472b6' },
+  moc: { label: 'Topic Hub', color: '#f97316' },
   fleeting: { label: 'Quick Note', color: '#38bdf8' },
 };
 
@@ -571,7 +571,7 @@ export class BrainStore extends EventTarget {
       y: Math.round(frame.y),
       w: Math.round(frame.w || 560),
       h: Math.round(frame.h || 380),
-      color: frame.color || '#7c8cff',
+      color: frame.color || '#14b8a6',
     });
     this.scheduleCanvasSave();
     this.emit('canvasChanged');

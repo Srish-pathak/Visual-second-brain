@@ -649,7 +649,7 @@ export class SpatialCanvasView {
       const vy = -this.panY / this.zoom;
       const vw = vpRect.width / this.zoom;
       const vh = vpRect.height / this.zoom;
-      ctx.strokeStyle = 'rgba(124, 140, 255, 0.9)';
+      ctx.strokeStyle = 'rgba(20, 184, 166, 0.9)';
       ctx.lineWidth = 1.5;
       ctx.strokeRect(
         padX + (vx - minX) * scale,

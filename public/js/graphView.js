@@ -310,7 +310,7 @@ export class KnowledgeGraphView {
       if (e.kind === 'manual') ctx.setLineDash([5, 4]);
       else ctx.setLineDash([]);
       ctx.strokeStyle = isHot
-        ? 'rgba(124, 140, 255, 0.85)'
+        ? 'rgba(45, 212, 191, 0.85)'
         : isLight
           ? 'rgba(71, 85, 105, 0.22)'
           : 'rgba(148, 163, 184, 0.22)';
@@ -330,7 +330,7 @@ export class KnowledgeGraphView {
       if (isActive) {
         ctx.beginPath();
         ctx.arc(n.x, n.y, n.radius + 5, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(124, 140, 255, 0.28)';
+        ctx.fillStyle = 'rgba(20, 184, 166, 0.28)';
         ctx.fill();
       }
 
